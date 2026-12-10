@@ -143,7 +143,11 @@ export async function submitGuestRsvp(input: {
   };
 
   try {
-    await setDoc(doc(db, 'invitations', 'main', 'rsvps', rsvpId), payload);
+    await withTimeout(
+      setDoc(doc(db, 'invitations', 'main', 'rsvps', rsvpId), payload),
+      8000,
+      'network-timeout'
+    );
     return rsvpId;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);

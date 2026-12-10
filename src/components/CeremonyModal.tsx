@@ -20,7 +20,6 @@ interface CeremonyModalProps {
   config: WeddingEventConfig;
   open: boolean;
   onClose: () => void;
-  hasSubmitted: boolean;
   onSaveEntry: (entry: SavedRsvpEntry) => Promise<void> | void;
 }
 
@@ -117,7 +116,6 @@ export function CeremonyModal({
   config,
   open,
   onClose,
-  hasSubmitted,
   onSaveEntry,
 }: CeremonyModalProps) {
   const { detailsModal } = config;
@@ -167,11 +165,9 @@ export function CeremonyModal({
     window.setTimeout(() => setCopiedAddress(false), 2000);
   };
 
-  const isAlreadySubmitted = hasSubmitted || submittedSuccess;
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (isSubmitting || isAlreadySubmitted) return;
+    if (isSubmitting) return;
     const validation = validateRsvpForm({ guestName, attendance, memorialMessage });
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -200,6 +196,14 @@ export function CeremonyModal({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleResetForm = () => {
+    setGuestName('');
+    setAttendance(null);
+    setMemorialMessage('');
+    setErrors({});
+    setSubmittedSuccess(false);
   };
 
   if (!open) return null;
@@ -362,8 +366,8 @@ export function CeremonyModal({
 
           <HeartFlourishDivider color={config.theme.modalDivider} />
 
-          {/* RSVP & Memorial Form OR Permanent Single-Submission Confirmation */}
-          {isAlreadySubmitted ? (
+          {/* RSVP & Memorial Form OR Success Confirmation */}
+          {submittedSuccess ? (
             <div data-testid="rsvp-success" className="py-6 text-center">
               <AnimatedSuccessCheck accentColor={config.theme.modalAccent} />
               <p className="mt-4 text-[17px] font-bold" style={{ color: config.theme.modalText }}>
@@ -372,6 +376,18 @@ export function CeremonyModal({
               <p className="mt-1.5 text-[13.5px] opacity-75">
                 از همراهی و پیام پرمهر شما سپاسگزاریم
               </p>
+              <button
+                type="button"
+                onClick={handleResetForm}
+                data-testid="submit-new-rsvp-btn"
+                style={{
+                  borderColor: config.theme.modalAccent,
+                  color: config.theme.modalAccent,
+                }}
+                className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-full border px-5 py-2 text-[13.5px] font-semibold transition-colors hover:bg-black/5"
+              >
+                {detailsModal.submitNewLabel}
+              </button>
             </div>
           ) : (
             <form id="rsvp-form" onSubmit={handleSubmit} noValidate className="space-y-6 text-right">
@@ -523,7 +539,7 @@ export function CeremonyModal({
         </div>
 
         {/* Floating Bottom Submit Button */}
-        {!isAlreadySubmitted && (
+        {!submittedSuccess && (
           <div
             style={{
               background: `linear-gradient(to top, ${config.theme.modalBg} 30%, ${config.theme.modalBg}eb 70%, transparent 100%)`,

@@ -11,17 +11,23 @@ import { InvitationMediaBundle, subscribeInvitationMedia } from './lib/mediaStor
 import { isAdminAccessLocation } from './utils/adminRouting';
 import { AmbientWeddingAudio } from './utils/ambientAudio';
 import { computeStageDimensions, StageDimensions } from './utils/countdown';
+import { mergeInvitationWithDefaults } from './utils/invitationSanitizer';
 
 const RSVP_STORAGE_KEY = 'echinacea_wedding_rsvp_entries_v1';
+const CONFIG_CACHE_KEY = 'echinacea_wedding_config_cache_v1';
 
-function loadSavedEntries(): SavedRsvpEntry[] {
+function loadCachedConfig(): WeddingEventConfig {
   try {
-    const raw = window.localStorage.getItem(RSVP_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = window.localStorage.getItem(CONFIG_CACHE_KEY);
+    if (!raw) return structuredClone(WEDDING_CONFIG);
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return mergeInvitationWithDefaults({
+      ...parsed,
+      persianFront: parsed.persianFront ?? parsed.persianBack,
+      englishBack: parsed.englishBack ?? parsed.englishFront,
+    });
   } catch {
-    return [];
+    return structuredClone(WEDDING_CONFIG);
   }
 }
 
@@ -31,7 +37,7 @@ function PublicInvitationView() {
     return new URLSearchParams(window.location.search).get('autostart') === '1';
   }, []);
 
-  const [config, setConfig] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
+  const [config, setConfig] = useState<WeddingEventConfig>(() => loadCachedConfig());
   const [media, setMedia] = useState<InvitationMediaBundle>({
     music: { mode: 'default', url: null, name: 'ملودی رمانتیک پیش‌فرض', mimeType: '' },
     fonts: [],
@@ -42,7 +48,6 @@ function PublicInvitationView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(autostart);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [savedEntries, setSavedEntries] = useState<SavedRsvpEntry[]>(() => loadSavedEntries());
   const [dimensions, setDimensions] = useState<StageDimensions>(() =>
     computeStageDimensions(
       typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -73,10 +78,17 @@ function PublicInvitationView() {
     }
   }, []);
 
-  // Live Firestore invitation configuration subscription
+  // Live Firestore invitation configuration subscription (+ localStorage cache for zero flash)
   useEffect(() => {
-    return subscribeInvitationConfig((nextConfig) => {
+    return subscribeInvitationConfig((nextConfig, hasRemoteDoc) => {
       setConfig(nextConfig);
+      if (hasRemoteDoc) {
+        try {
+          window.localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(nextConfig));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
     });
   }, []);
 
@@ -229,36 +241,29 @@ function PublicInvitationView() {
     }
   }, []);
 
-  const hasSubmittedRsvp = savedEntries.length > 0;
-
-  const handleSaveRsvp = useCallback(
-    async (entry: SavedRsvpEntry) => {
-      if (hasSubmittedRsvp) return;
-      let persistedId = entry.id;
-      try {
-        persistedId = await submitGuestRsvp({
-          guestName: entry.guestName,
-          attendance: entry.attendance,
-          memorialMessage: entry.memorialMessage,
-          submittedTimeLabel: entry.submittedAt,
-        });
-      } catch {
-        // Keep guest's local submission lock active even if offline
-      }
-
-      const storedEntry: SavedRsvpEntry = { ...entry, id: persistedId };
-      setSavedEntries((prev) => {
-        const next = [storedEntry, ...prev];
-        try {
-          window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
-        return next;
+  const handleSaveRsvp = useCallback(async (entry: SavedRsvpEntry) => {
+    let persistedId = entry.id;
+    try {
+      persistedId = await submitGuestRsvp({
+        guestName: entry.guestName,
+        attendance: entry.attendance,
+        memorialMessage: entry.memorialMessage,
+        submittedTimeLabel: entry.submittedAt,
       });
-    },
-    [hasSubmittedRsvp]
-  );
+    } catch {
+      // Allow graceful submission feedback even if offline
+    }
+
+    const storedEntry: SavedRsvpEntry = { ...entry, id: persistedId };
+    try {
+      const raw = window.localStorage.getItem(RSVP_STORAGE_KEY);
+      const prev: SavedRsvpEntry[] = raw ? JSON.parse(raw) : [];
+      const next = [storedEntry, ...(Array.isArray(prev) ? prev : [])];
+      window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, []);
 
   const isOpen = phase === 'open';
 
@@ -335,7 +340,6 @@ function PublicInvitationView() {
         config={config}
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        hasSubmitted={hasSubmittedRsvp}
         onSaveEntry={handleSaveRsvp}
       />
     </main>

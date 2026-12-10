@@ -1398,11 +1398,19 @@ export function AdminPanel() {
                           maxLength={60}
                         />
                         <FieldInput
-                          label="پیام موفقیت پس از ثبت"
-                          value={draft.detailsModal.successMessage}
-                          onChange={(v) => updateModal('successMessage', v)}
-                          maxLength={140}
+                          label="متن دکمه ثبت پاسخ جدید"
+                          value={draft.detailsModal.submitNewLabel}
+                          onChange={(v) => updateModal('submitNewLabel', v)}
+                          maxLength={60}
                         />
+                        <div className="sm:col-span-2">
+                          <FieldInput
+                            label="پیام موفقیت پس از ثبت"
+                            value={draft.detailsModal.successMessage}
+                            onChange={(v) => updateModal('successMessage', v)}
+                            maxLength={140}
+                          />
+                        </div>
                       </div>
                     </section>
                   </>
