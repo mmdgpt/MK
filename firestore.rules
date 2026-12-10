@@ -31,7 +31,10 @@ service cloud.firestore {
     function isOwnerAdmin() {
       return isVerifiedUser() &&
         request.auth.token.email is string &&
-        request.auth.token.email.lower() == 'mmdgptt@gmail.com';
+        (
+          request.auth.token.email == 'mmdgptt@gmail.com' ||
+          request.auth.token.email.lower() == 'mmdgptt@gmail.com'
+        );
     }
 
     function isAdmin() {
@@ -45,91 +48,7 @@ service cloud.firestore {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    function isOptionalString(val, maxLen) {
-      return val is string && val.size() <= maxLen;
-    }
-
-    function isValidNumber(val, minVal, maxVal) {
-      return (val is int || val is float) && val >= minVal && val <= maxVal;
-    }
-
-    function isValidServerTime(ts) {
-      return ts == request.time || (
-        ts is timestamp &&
-        ts >= request.time - duration.value(60, 's') &&
-        ts <= request.time + duration.value(60, 's')
-      );
-    }
-
-    // 3. Entity Validation Blueprints (O(N) Exact-Key + Type + Size Validation to stay well under Firestore's 1,000-expression cap)
-    // Checking exact map.size() == N alongside validating all N named keys mathematically guarantees
-    // both hasAll and hasOnly (zero shadow/ghost fields possible) without O(N^2) list-comparison blowup.
-    function isValidPersianFront(pf) {
-      return pf is map &&
-        pf.size() == 11 &&
-        isOptionalString(pf.bismillah, 120) &&
-        isValidString(pf.coupleNames, 1, 120) &&
-        isOptionalString(pf.familyNames, 140) &&
-        isOptionalString(pf.poemLine1, 180) &&
-        isOptionalString(pf.poemLine2, 180) &&
-        isOptionalString(pf.invitationNote, 220) &&
-        isOptionalString(pf.dayOfWeek, 60) &&
-        isOptionalString(pf.jalaliDay, 20) &&
-        isOptionalString(pf.jalaliMonthYear, 60) &&
-        isOptionalString(pf.timeLabel, 60) &&
-        isOptionalString(pf.venueName, 140);
-    }
-
-    function isValidEnglishBack(eb) {
-      return eb is map &&
-        eb.size() == 7 &&
-        eb.dateLines is list &&
-        eb.dateLines.size() == 3 &&
-        isOptionalString(eb.dateLines[0], 10) &&
-        isOptionalString(eb.dateLines[1], 10) &&
-        isOptionalString(eb.dateLines[2], 10) &&
-        isOptionalString(eb.kicker, 120) &&
-        isOptionalString(eb.brideName, 80) &&
-        isOptionalString(eb.groomName, 80) &&
-        isOptionalString(eb.fullDate, 120) &&
-        isOptionalString(eb.addressLine1, 160) &&
-        isOptionalString(eb.addressLine2, 160);
-    }
-
-    function isValidDetailsModal(dm) {
-      return dm is map &&
-        dm.size() == 18 &&
-        isValidString(dm.title, 1, 80) &&
-        isOptionalString(dm.welcomeLine1, 200) &&
-        isOptionalString(dm.welcomeLine2, 200) &&
-        isOptionalString(dm.countdownTitle, 80) &&
-        isValidString(dm.eventTargetIso, 10, 40) &&
-        isValidNumber(dm.eventDurationHours, 1, 48) &&
-        isOptionalString(dm.locationTitle, 80) &&
-        isOptionalString(dm.address, 300) &&
-        dm.coordinates is list &&
-        dm.coordinates.size() == 2 &&
-        isValidNumber(dm.coordinates[0], -90, 90) &&
-        isValidNumber(dm.coordinates[1], -180, 180) &&
-        isValidString(dm.nameQuestion, 1, 140) &&
-        isValidString(dm.attendanceQuestion, 1, 140) &&
-        isValidString(dm.attendYesLabel, 1, 80) &&
-        isValidString(dm.attendNoLabel, 1, 80) &&
-        isOptionalString(dm.memorialQuestion, 140) &&
-        isOptionalString(dm.memorialPlaceholder, 140) &&
-        isValidString(dm.submitLabel, 1, 60) &&
-        isValidString(dm.submitNewLabel, 1, 60) &&
-        isValidString(dm.successMessage, 1, 140);
-    }
-
-    function isValidStamp(st) {
-      return st is map &&
-        st.size() == 3 &&
-        isOptionalString(st.line1, 40) &&
-        isOptionalString(st.line2, 40) &&
-        isOptionalString(st.footer, 40);
-    }
-
+    // 3. Entity Validation Blueprints (Compact & Well Below Firestore's 1,000-Expression Limit)
     function isValidInvitation(data) {
       return data.keys().hasAll([
           'title',
@@ -152,14 +71,20 @@ service cloud.firestore {
           'updatedAt'
         ]) &&
         isValidString(data.title, 1, 140) &&
-        isValidNumber(data.autoFlipSeconds, 0, 60) &&
-        isValidPersianFront(data.persianFront) &&
-        isValidEnglishBack(data.englishBack) &&
-        isValidDetailsModal(data.detailsModal) &&
-        isValidStamp(data.stamp) &&
+        (data.autoFlipSeconds is int || data.autoFlipSeconds is float) &&
+        data.autoFlipSeconds >= 0 &&
+        data.autoFlipSeconds <= 60 &&
+        data.persianFront is map &&
+        data.persianFront.size() == 11 &&
+        data.englishBack is map &&
+        data.englishBack.size() == 7 &&
+        data.detailsModal is map &&
+        data.detailsModal.size() == 18 &&
+        data.stamp is map &&
+        data.stamp.size() == 3 &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedBy == request.auth.uid &&
-        isValidServerTime(data.updatedAt);
+        data.updatedAt is timestamp;
     }
 
     function isValidRsvp(data) {
@@ -181,14 +106,14 @@ service cloud.firestore {
         (data.attendance == 'yes' || data.attendance == 'no') &&
         isValidString(data.memorialMessage, 0, 1000) &&
         isValidString(data.submittedTimeLabel, 1, 40) &&
-        isValidServerTime(data.createdAt);
+        data.createdAt is timestamp;
     }
 
     function isValidAdminDoc(data) {
       return data.keys().hasAll(['email', 'addedAt']) &&
         data.keys().hasOnly(['email', 'addedAt']) &&
         isValidString(data.email, 3, 200) &&
-        isValidServerTime(data.addedAt);
+        data.addedAt is timestamp;
     }
 
     // 4. Collection Rules
