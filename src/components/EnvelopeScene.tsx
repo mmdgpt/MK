@@ -1,4 +1,4 @@
-import { WEDDING_CONFIG } from '../data/weddingConfig';
+import { WeddingEventConfig } from '../data/weddingConfig';
 import { StageDimensions } from '../utils/countdown';
 import { useTransparentCutout } from '../utils/imageCutout';
 import { InvitationCard } from './InvitationCard';
@@ -6,6 +6,7 @@ import { InvitationCard } from './InvitationCard';
 export type EnvelopePhase = 'closed' | 'opening-flap' | 'card-rising' | 'open';
 
 interface EnvelopeSceneProps {
+  config: WeddingEventConfig;
   dimensions: StageDimensions;
   phase: EnvelopePhase;
   envelopeFlipped: boolean;
@@ -17,12 +18,13 @@ interface EnvelopeSceneProps {
 
 /**
  * 3D layered parchment marble envelope & animated card-extraction choreography:
- * 1. Closed: Centered marble envelope with golden wax seal (back) and "she said yes" stamp (front).
+ * 1. Closed: Centered marble envelope with golden wax seal (back) and perforated postage stamp (front).
  * 2. opening-flap: Top triangular flap rotates 180° in 3D revealing champagne satin lining.
  * 3. card-rising: Card slides upward at a slight angle out of the envelope pocket.
  * 4. open: Card swaps in front & glides dead-center at full size while open envelope tilts clockwise behind it.
  */
 export function EnvelopeScene({
+  config,
   dimensions,
   phase,
   envelopeFlipped,
@@ -31,7 +33,7 @@ export function EnvelopeScene({
   onCloseEnvelope,
   onFlipCard,
 }: EnvelopeSceneProps) {
-  const { assets } = WEDDING_CONFIG;
+  const { assets, stamp } = config;
   const waxSealCutout = useTransparentCutout(assets.goldenWaxSeal, 206);
 
   const { envelopeWidth, envelopeHeight, cardWidth, cardHeight } = dimensions;
@@ -402,7 +404,7 @@ export function EnvelopeScene({
                   style={{ fontSize: `${Math.round(envelopeWidth * 0.048)}px` }}
                   className="font-script-gold text-[#1f1c18]"
                 >
-                  she said
+                  {stamp.line1}
                 </span>
                 <span
                   style={{
@@ -411,12 +413,12 @@ export function EnvelopeScene({
                   }}
                   className="font-script-gold text-[#b79348]"
                 >
-                  yes
+                  {stamp.line2}
                 </span>
               </div>
               <div className="flex w-full items-center justify-between border-t border-[#e5dfd6] pt-1 text-[7px] text-[#7a7267]">
                 <span className="inline-block h-2 w-2.5 rounded-[1px] bg-[#eab949]" />
-                <span className="font-persian text-[7px] font-semibold">تمبر طلایی</span>
+                <span className="font-persian text-[7px] font-semibold">{stamp.footer}</span>
               </div>
             </div>
 
@@ -452,6 +454,7 @@ export function EnvelopeScene({
         }}
       >
         <InvitationCard
+          config={config}
           width={cardWidth}
           height={cardHeight}
           isFlipped={cardFlipped}

@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "InvitationSettings": {
+      "title": "InvitationSettings",
+      "description": "Complete editable content for both sides of the wedding invitation card, ceremony details, countdown target, venue map coordinates, and RSVP labels.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "autoFlipSeconds": { "type": "number" },
+        "persianFront": {
+          "type": "object",
+          "description": "Front Persian calligraphy side of the invitation card."
+        },
+        "englishBack": {
+          "type": "object",
+          "description": "Back English editorial side of the invitation card."
+        },
+        "detailsModal": {
+          "type": "object",
+          "description": "Ceremony modal texts, target ISO date, duration, address, coordinates, and form labels."
+        },
+        "stamp": {
+          "type": "object",
+          "description": "Postage stamp texts displayed on the flipped envelope."
+        },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "autoFlipSeconds",
+        "persianFront",
+        "englishBack",
+        "detailsModal",
+        "stamp",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "RsvpEntry": {
+      "title": "RsvpEntry",
+      "description": "Guest RSVP response and optional memorial message submitted from the Ceremony Details modal.",
+      "type": "object",
+      "properties": {
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "attendance": { "type": "string", "enum": ["yes", "no"] },
+        "memorialMessage": { "type": "string", "maxLength": 1000 },
+        "submittedTimeLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "guestName",
+        "attendance",
+        "memorialMessage",
+        "submittedTimeLabel",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/InvitationSettings" },
+      "description": "Publicly readable wedding invitation document (main), writable only by verified admins."
+    },
+    "/invitations/{invitationId}/rsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/RsvpEntry" },
+      "description": "Guest RSVP submissions and memorial wishes. Public create with strict schema bounds; admin-only read, list, and delete."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified admin allowlist managed exclusively by the bootstrapped owner."
+    }
+  }
+}

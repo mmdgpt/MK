@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AdminPanel } from './components/AdminPanel';
 import { AudioVisualizer } from './components/AudioVisualizer';
 import { BottomControls } from './components/BottomControls';
 import { CeremonyModal, SavedRsvpEntry } from './components/CeremonyModal';
 import { EnvelopePhase, EnvelopeScene } from './components/EnvelopeScene';
 import { SparkleOverlay } from './components/SparkleOverlay';
-import { WEDDING_CONFIG } from './data/weddingConfig';
+import { WEDDING_CONFIG, WeddingEventConfig } from './data/weddingConfig';
+import { submitGuestRsvp, subscribeInvitationConfig } from './lib/invitationStore';
+import { isAdminAccessLocation } from './utils/adminRouting';
 import { AmbientWeddingAudio } from './utils/ambientAudio';
 import { computeStageDimensions, StageDimensions } from './utils/countdown';
 
@@ -21,12 +24,13 @@ function loadSavedEntries(): SavedRsvpEntry[] {
   }
 }
 
-export default function App() {
+function PublicInvitationView() {
   const autostart = useMemo(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).get('autostart') === '1';
   }, []);
 
+  const [config, setConfig] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
   const [phase, setPhase] = useState<EnvelopePhase>(autostart ? 'open' : 'closed');
   const [envelopeFlipped, setEnvelopeFlipped] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
@@ -64,6 +68,20 @@ export default function App() {
     }
   }, []);
 
+  // Live Firestore invitation configuration subscription
+  useEffect(() => {
+    return subscribeInvitationConfig((nextConfig) => {
+      setConfig(nextConfig);
+    });
+  }, []);
+
+  // Sync browser document title with live invitation title
+  useEffect(() => {
+    if (config.title) {
+      document.title = config.title;
+    }
+  }, [config.title]);
+
   // Responsive viewport dimensions listener
   useEffect(() => {
     const handleResize = () => {
@@ -92,18 +110,25 @@ export default function App() {
     };
   }, [clearChoreographyTimers, cancelAutoFlip]);
 
-  // Trigger auto-flip after 5 seconds (matching postalData.autoFlipTime = 5)
+  // Trigger auto-flip after configured seconds (0 disables auto-flip)
   useEffect(() => {
-    if (phase !== 'open' || userManuallyFlippedRef.current || modalOpen) return;
+    if (
+      phase !== 'open' ||
+      userManuallyFlippedRef.current ||
+      modalOpen ||
+      config.autoFlipSeconds <= 0
+    ) {
+      return;
+    }
 
     autoFlipTimerRef.current = window.setTimeout(() => {
       if (!userManuallyFlippedRef.current) {
         setCardFlipped(true);
       }
-    }, WEDDING_CONFIG.autoFlipSeconds * 1000);
+    }, config.autoFlipSeconds * 1000);
 
     return () => cancelAutoFlip();
-  }, [phase, modalOpen, cancelAutoFlip]);
+  }, [phase, modalOpen, config.autoFlipSeconds, cancelAutoFlip]);
 
   const startOpeningSequence = useCallback(() => {
     clearChoreographyTimers();
@@ -111,18 +136,14 @@ export default function App() {
     userManuallyFlippedRef.current = false;
     setCardFlipped(false);
 
-    // Begin gentle wedding melody right on user gesture
     audioRef.current?.play().then(() => setIsPlaying(true));
 
-    // Stage 1: Rotate triangular top flap open (0ms)
     setPhase('opening-flap');
 
-    // Stage 2: Card glides up & tilted out of the pocket (620ms)
     const t1 = window.setTimeout(() => {
       setPhase('card-rising');
     }, 620);
 
-    // Stage 3: Card swaps in front & settles center while envelope tilts behind (1320ms)
     const t2 = window.setTimeout(() => {
       setPhase('open');
     }, 1320);
@@ -133,7 +154,6 @@ export default function App() {
   const handleOpenEnvelope = useCallback(() => {
     if (phase !== 'closed') return;
     if (envelopeFlipped) {
-      // Flip back to wax-seal side first, then run opening animation
       setEnvelopeFlipped(false);
       const t = window.setTimeout(() => {
         startOpeningSequence();
@@ -188,14 +208,26 @@ export default function App() {
         await document.exitFullscreen();
       }
     } catch {
-      // Fallback toggle in embedded iframes where fullscreen API may be restricted
       setIsFullscreen((prev) => !prev);
     }
   }, []);
 
-  const handleSaveRsvp = useCallback((entry: SavedRsvpEntry) => {
+  const handleSaveRsvp = useCallback(async (entry: SavedRsvpEntry) => {
+    let persistedId = entry.id;
+    try {
+      persistedId = await submitGuestRsvp({
+        guestName: entry.guestName,
+        attendance: entry.attendance,
+        memorialMessage: entry.memorialMessage,
+        submittedTimeLabel: entry.submittedAt,
+      });
+    } catch {
+      // Keep guest's local submission visible even if offline
+    }
+
+    const storedEntry: SavedRsvpEntry = { ...entry, id: persistedId };
     setSavedEntries((prev) => {
-      const next = [entry, ...prev];
+      const next = [storedEntry, ...prev];
       try {
         window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
       } catch {
@@ -219,7 +251,7 @@ export default function App() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: `url(${WEDDING_CONFIG.assets.bridalLaceBg})`,
+          backgroundImage: `url(${config.assets.bridalLaceBg})`,
           filter: 'brightness(1.03) contrast(0.95)',
         }}
       />
@@ -236,6 +268,7 @@ export default function App() {
       {/* Interactive 3D Envelope & Double-Sided Botanical Card */}
       <div className="relative z-10 h-full w-full">
         <EnvelopeScene
+          config={config}
           dimensions={dimensions}
           phase={phase}
           envelopeFlipped={envelopeFlipped}
@@ -256,12 +289,12 @@ export default function App() {
         audioEngine={audioRef.current}
       />
 
-      {/* Floating Bottom Action Controls */}
+      {/* Floating Bottom Action Controls (zero admin entry points on public page) */}
       <BottomControls
         isOpen={isOpen}
         isPlaying={isPlaying}
         isFullscreen={isFullscreen}
-        detailsTitle={WEDDING_CONFIG.detailsModal.title}
+        detailsTitle={config.detailsModal.title}
         onTogglePlay={handleTogglePlay}
         onOpenDetails={() => {
           cancelAutoFlip();
@@ -273,6 +306,7 @@ export default function App() {
 
       {/* Ceremony Details, Countdown, Map & RSVP Modal */}
       <CeremonyModal
+        config={config}
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         savedEntries={savedEntries}
@@ -280,4 +314,28 @@ export default function App() {
       />
     </main>
   );
+}
+
+export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState(() =>
+    typeof window !== 'undefined' ? isAdminAccessLocation(window.location) : false
+  );
+
+  useEffect(() => {
+    const syncRoute = () => {
+      setIsAdminRoute(isAdminAccessLocation(window.location));
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  if (isAdminRoute) {
+    return <AdminPanel />;
+  }
+
+  return <PublicInvitationView />;
 }

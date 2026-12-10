@@ -10,7 +10,7 @@ import {
   Plus,
   X,
 } from 'lucide-react';
-import { WEDDING_CONFIG } from '../data/weddingConfig';
+import { WeddingEventConfig } from '../data/weddingConfig';
 import {
   buildCalendarLinks,
   calculateCountdown,
@@ -28,10 +28,11 @@ export interface SavedRsvpEntry {
 }
 
 interface CeremonyModalProps {
+  config: WeddingEventConfig;
   open: boolean;
   onClose: () => void;
   savedEntries: SavedRsvpEntry[];
-  onSaveEntry: (entry: SavedRsvpEntry) => void;
+  onSaveEntry: (entry: SavedRsvpEntry) => Promise<void> | void;
 }
 
 /** Delicate hand-drawn gold heart flourish matching Digipostal widget divider #10 */
@@ -174,12 +175,13 @@ function AzadiVenueMap({ zoom }: { zoom: number }) {
 }
 
 export function CeremonyModal({
+  config,
   open,
   onClose,
   savedEntries,
   onSaveEntry,
 }: CeremonyModalProps) {
-  const { detailsModal } = WEDDING_CONFIG;
+  const { detailsModal } = config;
   const targetDate = useMemo(() => new Date(detailsModal.eventTargetIso), [detailsModal.eventTargetIso]);
 
   const [countdown, setCountdown] = useState<CountdownParts>(() => calculateCountdown(targetDate));
@@ -194,6 +196,7 @@ export function CeremonyModal({
   const [memorialMessage, setMemorialMessage] = useState('');
   const [errors, setErrors] = useState<{ guestName?: string; attendance?: string }>({});
   const [shakeTrigger, setShakeTrigger] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   const nameFieldRef = useRef<HTMLDivElement | null>(null);
@@ -220,13 +223,13 @@ export function CeremonyModal({
   const calendarLinks = useMemo(
     () =>
       buildCalendarLinks({
-        title: `${WEDDING_CONFIG.title} - ${WEDDING_CONFIG.persianBack.coupleNames}`,
+        title: `${config.title} - ${config.persianBack.coupleNames}`,
         description: `${detailsModal.welcomeLine1}\n${detailsModal.welcomeLine2}`,
         location: detailsModal.address,
         startDate: targetDate,
         durationHours: detailsModal.eventDurationHours,
       }),
-    [detailsModal, targetDate]
+    [config.title, config.persianBack.coupleNames, detailsModal, targetDate]
   );
 
   const handleDownloadIcs = () => {
@@ -252,8 +255,9 @@ export function CeremonyModal({
     window.setTimeout(() => setCopiedAddress(false), 2000);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const validation = validateRsvpForm({ guestName, attendance, memorialMessage });
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -274,9 +278,14 @@ export function CeremonyModal({
       submittedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
     };
 
-    onSaveEntry(entry);
-    setErrors({});
-    setSubmittedSuccess(true);
+    setIsSubmitting(true);
+    try {
+      await onSaveEntry(entry);
+      setErrors({});
+      setSubmittedSuccess(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
@@ -698,10 +707,11 @@ export function CeremonyModal({
             <button
               type="submit"
               form="rsvp-form"
+              disabled={isSubmitting}
               data-testid="submit-rsvp-btn"
-              className="pointer-events-auto cursor-pointer rounded-full bg-[#8cb68d] px-9 py-3 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(116,162,118,0.42)] transition-all duration-150 hover:bg-[#7ca87d] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#69966b]"
+              className="pointer-events-auto cursor-pointer rounded-full bg-[#8cb68d] px-9 py-3 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(116,162,118,0.42)] transition-all duration-150 hover:bg-[#7ca87d] active:scale-95 disabled:cursor-wait disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#69966b]"
             >
-              {detailsModal.submitLabel}
+              {isSubmitting ? 'در حال ثبت...' : detailsModal.submitLabel}
             </button>
           </div>
         )}

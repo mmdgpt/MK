@@ -1,0 +1,172 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+} from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { OWNER_ADMIN_EMAIL, WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
+import {
+  mergeInvitationWithDefaults,
+  sanitizeInvitationForFirestore,
+} from '../utils/invitationSanitizer';
+import { db, handleFirestoreError, OperationType } from './firebase';
+
+export const INVITATION_DOC_PATH = 'invitations/main';
+export const RSVPS_COLLECTION_PATH = 'invitations/main/rsvps';
+
+export interface AdminRsvpRecord {
+  id: string;
+  guestName: string;
+  attendance: 'yes' | 'no';
+  memorialMessage: string;
+  submittedTimeLabel: string;
+  createdAtMs: number | null;
+}
+
+/**
+ * Live-subscribes to the single public invitation document (`invitations/main`).
+ * Falls back cleanly to default `WEDDING_CONFIG` if not yet published by admin.
+ */
+export function subscribeInvitationConfig(
+  onConfig: (config: WeddingEventConfig, hasRemoteDoc: boolean) => void
+): () => void {
+  const ref = doc(db, 'invitations', 'main');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        onConfig(mergeInvitationWithDefaults(snap.data()), true);
+      } else {
+        onConfig(structuredClone(WEDDING_CONFIG), false);
+      }
+    },
+    (error) => {
+      // Log structured error info cleanly without crashing the public guest experience
+      try {
+        handleFirestoreError(error, OperationType.GET, INVITATION_DOC_PATH);
+      } catch {
+        onConfig(structuredClone(WEDDING_CONFIG), false);
+      }
+    }
+  );
+}
+
+/**
+ * Verifies whether the signed-in Firebase user is the owner admin or listed in `/admins/{uid}`.
+ */
+export async function checkIsAuthorizedAdmin(user: User): Promise<boolean> {
+  if (!user.emailVerified) return false;
+  if ((user.email || '').toLowerCase() === OWNER_ADMIN_EMAIL.toLowerCase()) {
+    return true;
+  }
+  const path = `admins/${user.uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists();
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.GET, path);
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
+ * Saves sanitized invitation configuration to `invitations/main` (admin-only per firestore.rules).
+ */
+export async function saveInvitationConfig(
+  config: WeddingEventConfig,
+  uid: string
+): Promise<void> {
+  const sanitized = sanitizeInvitationForFirestore(config, uid);
+  const payload = {
+    ...sanitized,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'invitations', 'main'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, INVITATION_DOC_PATH);
+  }
+}
+
+/**
+ * Persists a public guest RSVP entry into `invitations/main/rsvps/{rsvpId}`.
+ */
+export async function submitGuestRsvp(input: {
+  guestName: string;
+  attendance: 'yes' | 'no';
+  memorialMessage: string;
+  submittedTimeLabel: string;
+}): Promise<string> {
+  const rand = Math.random().toString(36).slice(2, 10);
+  const rsvpId = `rsvp_${Date.now()}_${rand}`;
+  const path = `${RSVPS_COLLECTION_PATH}/${rsvpId}`;
+
+  const payload = {
+    guestName: input.guestName.trim().slice(0, 120),
+    attendance: input.attendance,
+    memorialMessage: input.memorialMessage.trim().slice(0, 1000),
+    submittedTimeLabel: input.submittedTimeLabel.trim().slice(0, 40) || 'ثبت‌شده',
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'invitations', 'main', 'rsvps', rsvpId), payload);
+    return rsvpId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Fetches up to 100 most recent guest RSVPs for the authenticated Admin Panel.
+ */
+export async function fetchAdminRsvps(): Promise<AdminRsvpRecord[]> {
+  try {
+    const q = query(
+      collection(db, 'invitations', 'main', 'rsvps'),
+      orderBy('createdAt', 'desc'),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : null;
+      return {
+        id: d.id,
+        guestName: typeof data.guestName === 'string' ? data.guestName : '',
+        attendance: data.attendance === 'no' ? 'no' : 'yes',
+        memorialMessage: typeof data.memorialMessage === 'string' ? data.memorialMessage : '',
+        submittedTimeLabel:
+          typeof data.submittedTimeLabel === 'string' ? data.submittedTimeLabel : '',
+        createdAtMs: createdAt,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, RSVPS_COLLECTION_PATH);
+  }
+}
+
+/**
+ * Deletes a guest RSVP entry (admin-only per firestore.rules).
+ */
+export async function deleteAdminRsvp(rsvpId: string): Promise<void> {
+  const path = `${RSVPS_COLLECTION_PATH}/${rsvpId}`;
+  try {
+    await deleteDoc(doc(db, 'invitations', 'main', 'rsvps', rsvpId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}

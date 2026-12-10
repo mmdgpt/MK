@@ -42,6 +42,11 @@ export interface WeddingEventConfig {
     submitNewLabel: string;
     successMessage: string;
   };
+  stamp: {
+    line1: string;
+    line2: string;
+    footer: string;
+  };
   autoFlipSeconds: number;
   assets: {
     bridalLaceBg: string;
@@ -97,6 +102,11 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     submitNewLabel: 'ثبت اطلاعات جدید',
     successMessage: 'اطلاعات با موفقیت ثبت شد',
   },
+  stamp: {
+    line1: 'she said',
+    line2: 'yes',
+    footer: 'تمبر طلایی',
+  },
   autoFlipSeconds: 5,
   assets: {
     bridalLaceBg: '/src/assets/images/bridal_lace_bg_1796879305154.jpg',
@@ -108,16 +118,5 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
   },
 };
 
-export interface MemorialSticker {
-  id: string;
-  label: string;
-  text: string;
-  accent: string;
-}
+export const OWNER_ADMIN_EMAIL = 'mmdgptt@gmail.com';
 
-export const MEMORIAL_STICKERS: MemorialSticker[] = [
-  { id: 'congrats', label: 'پیوندتان مبارک', text: 'پیوندتان مبارک و پایدار باد', accent: '#B89552' },
-  { id: 'love', label: 'عشق جاودان', text: 'با آرزوی بهترین روزها و عشق جاودان', accent: '#A65D6D' },
-  { id: 'rings', label: 'خوشبخت باشید', text: 'خوشبختی و آرامش همیشگی برایتان آرزومندم', accent: '#6B8F71' },
-  { id: 'flowers', label: 'سبز باشید', text: 'زندگی‌تان پر از گل و لبخند و برکت باد', accent: '#8A7968' },
-];

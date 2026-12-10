@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mmdgptt@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidPersianFront(pf) {
+      return pf is map &&
+        pf.keys().hasAll([
+          'bismillah',
+          'coupleNames',
+          'familyNames',
+          'poemLine1',
+          'poemLine2',
+          'invitationNote',
+          'dayOfWeek',
+          'jalaliDay',
+          'jalaliMonthYear',
+          'timeLabel',
+          'venueName'
+        ]) &&
+        pf.keys().hasOnly([
+          'bismillah',
+          'coupleNames',
+          'familyNames',
+          'poemLine1',
+          'poemLine2',
+          'invitationNote',
+          'dayOfWeek',
+          'jalaliDay',
+          'jalaliMonthYear',
+          'timeLabel',
+          'venueName'
+        ]) &&
+        isValidString(pf.bismillah, 0, 120) &&
+        isValidString(pf.coupleNames, 1, 120) &&
+        isValidString(pf.familyNames, 0, 140) &&
+        isValidString(pf.poemLine1, 0, 180) &&
+        isValidString(pf.poemLine2, 0, 180) &&
+        isValidString(pf.invitationNote, 0, 220) &&
+        isValidString(pf.dayOfWeek, 0, 60) &&
+        isValidString(pf.jalaliDay, 0, 20) &&
+        isValidString(pf.jalaliMonthYear, 0, 60) &&
+        isValidString(pf.timeLabel, 0, 60) &&
+        isValidString(pf.venueName, 0, 140);
+    }
+
+    function isValidEnglishBack(eb) {
+      return eb is map &&
+        eb.keys().hasAll([
+          'dateLines',
+          'kicker',
+          'brideName',
+          'groomName',
+          'fullDate',
+          'addressLine1',
+          'addressLine2'
+        ]) &&
+        eb.keys().hasOnly([
+          'dateLines',
+          'kicker',
+          'brideName',
+          'groomName',
+          'fullDate',
+          'addressLine1',
+          'addressLine2'
+        ]) &&
+        eb.dateLines is list &&
+        eb.dateLines.size() == 3 &&
+        isValidString(eb.dateLines[0], 0, 10) &&
+        isValidString(eb.dateLines[1], 0, 10) &&
+        isValidString(eb.dateLines[2], 0, 10) &&
+        isValidString(eb.kicker, 0, 120) &&
+        isValidString(eb.brideName, 0, 80) &&
+        isValidString(eb.groomName, 0, 80) &&
+        isValidString(eb.fullDate, 0, 120) &&
+        isValidString(eb.addressLine1, 0, 160) &&
+        isValidString(eb.addressLine2, 0, 160);
+    }
+
+    function isValidDetailsModal(dm) {
+      return dm is map &&
+        dm.keys().hasAll([
+          'title',
+          'welcomeLine1',
+          'welcomeLine2',
+          'countdownTitle',
+          'eventTargetIso',
+          'eventDurationHours',
+          'locationTitle',
+          'address',
+          'coordinates',
+          'nameQuestion',
+          'attendanceQuestion',
+          'attendYesLabel',
+          'attendNoLabel',
+          'memorialQuestion',
+          'memorialPlaceholder',
+          'submitLabel',
+          'submitNewLabel',
+          'successMessage'
+        ]) &&
+        dm.keys().hasOnly([
+          'title',
+          'welcomeLine1',
+          'welcomeLine2',
+          'countdownTitle',
+          'eventTargetIso',
+          'eventDurationHours',
+          'locationTitle',
+          'address',
+          'coordinates',
+          'nameQuestion',
+          'attendanceQuestion',
+          'attendYesLabel',
+          'attendNoLabel',
+          'memorialQuestion',
+          'memorialPlaceholder',
+          'submitLabel',
+          'submitNewLabel',
+          'successMessage'
+        ]) &&
+        isValidString(dm.title, 1, 80) &&
+        isValidString(dm.welcomeLine1, 0, 200) &&
+        isValidString(dm.welcomeLine2, 0, 200) &&
+        isValidString(dm.countdownTitle, 0, 80) &&
+        isValidString(dm.eventTargetIso, 10, 40) &&
+        dm.eventDurationHours is number &&
+        dm.eventDurationHours >= 1 &&
+        dm.eventDurationHours <= 48 &&
+        isValidString(dm.locationTitle, 0, 80) &&
+        isValidString(dm.address, 0, 300) &&
+        dm.coordinates is list &&
+        dm.coordinates.size() == 2 &&
+        dm.coordinates[0] is number &&
+        dm.coordinates[0] >= -90 &&
+        dm.coordinates[0] <= 90 &&
+        dm.coordinates[1] is number &&
+        dm.coordinates[1] >= -180 &&
+        dm.coordinates[1] <= 180 &&
+        isValidString(dm.nameQuestion, 1, 140) &&
+        isValidString(dm.attendanceQuestion, 1, 140) &&
+        isValidString(dm.attendYesLabel, 1, 80) &&
+        isValidString(dm.attendNoLabel, 1, 80) &&
+        isValidString(dm.memorialQuestion, 0, 140) &&
+        isValidString(dm.memorialPlaceholder, 0, 140) &&
+        isValidString(dm.submitLabel, 1, 60) &&
+        isValidString(dm.submitNewLabel, 1, 60) &&
+        isValidString(dm.successMessage, 1, 140);
+    }
+
+    function isValidStamp(st) {
+      return st is map &&
+        st.keys().hasAll(['line1', 'line2', 'footer']) &&
+        st.keys().hasOnly(['line1', 'line2', 'footer']) &&
+        isValidString(st.line1, 0, 40) &&
+        isValidString(st.line2, 0, 40) &&
+        isValidString(st.footer, 0, 40);
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'title',
+          'autoFlipSeconds',
+          'persianFront',
+          'englishBack',
+          'detailsModal',
+          'stamp',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'autoFlipSeconds',
+          'persianFront',
+          'englishBack',
+          'detailsModal',
+          'stamp',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidString(data.title, 1, 140) &&
+        data.autoFlipSeconds is number &&
+        data.autoFlipSeconds >= 0 &&
+        data.autoFlipSeconds <= 60 &&
+        isValidPersianFront(data.persianFront) &&
+        isValidEnglishBack(data.englishBack) &&
+        isValidDetailsModal(data.detailsModal) &&
+        isValidStamp(data.stamp) &&
+        isValidString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidRsvp(data) {
+      return data.keys().hasAll([
+          'guestName',
+          'attendance',
+          'memorialMessage',
+          'submittedTimeLabel',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'guestName',
+          'attendance',
+          'memorialMessage',
+          'submittedTimeLabel',
+          'createdAt'
+        ]) &&
+        isValidString(data.guestName, 1, 120) &&
+        (data.attendance == 'yes' || data.attendance == 'no') &&
+        isValidString(data.memorialMessage, 0, 1000) &&
+        isValidString(data.submittedTimeLabel, 1, 40) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'addedAt']) &&
+        isValidString(data.email, 3, 200) &&
+        data.addedAt == request.time;
+    }
+
+    // 4. Collection Rules
+    match /invitations/{invitationId} {
+      // Guests may only read the single public invitation document ('main')
+      allow get: if isValidId(invitationId) && invitationId == 'main';
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(invitationId) &&
+        invitationId == 'main' &&
+        isValidInvitation(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(invitationId) &&
+        invitationId == 'main' &&
+        isValidInvitation(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'autoFlipSeconds',
+          'persianFront',
+          'englishBack',
+          'detailsModal',
+          'stamp',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(invitationId) && isAdmin();
+
+      // Guest RSVP submissions & memorial messages subcollection
+      match /rsvps/{rsvpId} {
+        allow get: if isSignedIn() && isValidId(invitationId) && isValidId(rsvpId) && isAdmin();
+        allow list: if isSignedIn() && isValidId(invitationId) && isAdmin();
+
+        // Any guest can submit an RSVP with strict payload validation (no auth required for wedding guests)
+        allow create: if isValidId(invitationId) &&
+          invitationId == 'main' &&
+          isValidId(rsvpId) &&
+          isValidRsvp(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(invitationId) && isValidId(rsvpId) && isAdmin();
+      }
+    }
+
+    // Admin allowlist managed strictly by the bootstrapped owner
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+      allow create: if isSignedIn() && isValidId(adminId) && isValidAdminDoc(incoming()) && isOwnerAdmin();
+      allow update: if isSignedIn() && isValidId(adminId) && isValidAdminDoc(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'addedAt']) && isOwnerAdmin();
+      allow delete: if isSignedIn() && isValidId(adminId) && isOwnerAdmin();
+    }
+  }
+}

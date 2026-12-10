@@ -1,7 +1,8 @@
-import { WEDDING_CONFIG } from '../data/weddingConfig';
+import { WeddingEventConfig } from '../data/weddingConfig';
 import { useTransparentCutout } from '../utils/imageCutout';
 
 interface InvitationCardProps {
+  config: WeddingEventConfig;
   width: number;
   height: number;
   isFlipped: boolean;
@@ -11,17 +12,18 @@ interface InvitationCardProps {
 
 /**
  * Two-sided 570:810 fine-art botanical wedding invitation card with smooth 3D Y-axis flip.
- * Front: Warm taupe-grey Persian calligraphy card (فاطمه و محمد).
- * Back: Minimalist English editorial cream card (Maryam & Alireza).
+ * Front: Warm taupe-grey Persian calligraphy card.
+ * Back: Minimalist English editorial cream card.
  */
 export function InvitationCard({
+  config,
   width,
   height,
   isFlipped,
   interactive,
   onFlip,
 }: InvitationCardProps) {
-  const { englishFront, persianBack, assets } = WEDDING_CONFIG;
+  const { englishFront, persianBack, assets } = config;
   const callaLilyCutout = useTransparentCutout(assets.callaLily, 238);
   const orchidCutout = useTransparentCutout(assets.whiteOrchid, 238);
 
@@ -91,8 +93,8 @@ export function InvitationCard({
               }}
               className="absolute z-10 flex flex-col items-center justify-center bg-[#ece8e1]/90 font-editorial-serif font-semibold leading-[1.16] tracking-wide text-[#7c766e]"
             >
-              {englishFront.dateLines.map((part) => (
-                <span key={part} style={{ fontSize: `${Math.round(22 * scale)}px` }}>
+              {englishFront.dateLines.map((part, idx) => (
+                <span key={`${idx}-${part}`} style={{ fontSize: `${Math.round(22 * scale)}px` }}>
                   {part}
                 </span>
               ))}
