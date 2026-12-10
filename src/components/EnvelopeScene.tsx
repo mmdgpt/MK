@@ -410,14 +410,18 @@ export function EnvelopeScene({
                   style={{
                     fontSize: `${Math.round(envelopeWidth * 0.056)}px`,
                     marginTop: '-2px',
+                    color: config.theme.stampAccent,
                   }}
-                  className="font-script-gold text-[#b79348]"
+                  className="font-script-gold"
                 >
                   {stamp.line2}
                 </span>
               </div>
               <div className="flex w-full items-center justify-between border-t border-[#e5dfd6] pt-1 text-[7px] text-[#7a7267]">
-                <span className="inline-block h-2 w-2.5 rounded-[1px] bg-[#eab949]" />
+                <span
+                  className="inline-block h-2 w-2.5 rounded-[1px]"
+                  style={{ backgroundColor: config.theme.stampAccent }}
+                />
                 <span className="font-persian text-[7px] font-semibold">{stamp.footer}</span>
               </div>
             </div>

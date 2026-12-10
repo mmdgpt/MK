@@ -5,6 +5,8 @@ interface BottomControlsProps {
   isPlaying: boolean;
   isFullscreen: boolean;
   detailsTitle: string;
+  controlsBg: string;
+  controlsText: string;
   onTogglePlay: () => void;
   onOpenDetails: () => void;
   onFlip: () => void;
@@ -22,11 +24,18 @@ export function BottomControls({
   isPlaying,
   isFullscreen,
   detailsTitle,
+  controlsBg,
+  controlsText,
   onTogglePlay,
   onOpenDetails,
   onFlip,
   onToggleFullscreen,
 }: BottomControlsProps) {
+  const buttonStyle = {
+    backgroundColor: `${controlsBg}eb`,
+    color: controlsText,
+  };
+
   return (
     <div
       dir="ltr"
@@ -45,7 +54,8 @@ export function BottomControls({
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'توقف موسیقی' : 'پخش موسیقی'}
           data-testid="music-toggle-btn"
-          className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#231f1d] shadow-[0_6px_18px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
+          style={buttonStyle}
+          className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
         >
           {isPlaying ? (
             <Pause className="h-5 w-5 fill-current stroke-[2.2]" />
@@ -58,7 +68,11 @@ export function BottomControls({
           type="button"
           onClick={onOpenDetails}
           data-testid="ceremony-details-btn"
-          className="animate-pulse-halo flex h-12 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-white/95 px-6 text-[15px] font-semibold text-[#231f1d] backdrop-blur-sm transition-transform duration-150 hover:scale-[1.03] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
+          style={{
+            backgroundColor: `${controlsBg}f2`,
+            color: controlsText,
+          }}
+          className="animate-pulse-halo flex h-12 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-[15px] font-semibold backdrop-blur-sm transition-transform duration-150 hover:scale-[1.03] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
         >
           {detailsTitle}
         </button>
@@ -71,7 +85,11 @@ export function BottomControls({
           onClick={onFlip}
           aria-label={isOpen ? 'چرخش کارت دعوت' : 'مشاهده پشت و روی پاکت'}
           data-testid="flip-btn"
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/82 text-[#2a2623] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-all duration-150 hover:scale-105 hover:bg-white active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
+          style={{
+            backgroundColor: `${controlsBg}d6`,
+            color: controlsText,
+          }}
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-all duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
         >
           <RotateCw className="h-5 w-5 stroke-[2]" />
         </button>
@@ -82,7 +100,11 @@ export function BottomControls({
             onClick={onToggleFullscreen}
             aria-label={isFullscreen ? 'خروج از تمام صفحه' : 'نمایش تمام صفحه'}
             data-testid="fullscreen-btn"
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/88 text-[#2a2623] shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-all duration-150 hover:scale-105 hover:bg-white active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
+            style={{
+              backgroundColor: `${controlsBg}e0`,
+              color: controlsText,
+            }}
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-all duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
           >
             {isFullscreen ? (
               <Minimize2 className="h-5 w-5 stroke-[2]" />

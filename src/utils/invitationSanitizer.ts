@@ -7,8 +7,13 @@ export interface FirestoreInvitationPayload {
   englishBack: WeddingEventConfig['englishFront'];
   detailsModal: WeddingEventConfig['detailsModal'];
   stamp: WeddingEventConfig['stamp'];
+  theme: WeddingEventConfig['theme'];
+  assets: WeddingEventConfig['assets'];
   updatedBy: string;
 }
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const MAX_ASSET_URL_LENGTH = 150_000;
 
 function clampString(val: unknown, fallback: string, minLen: number, maxLen: number): string {
   const str = typeof val === 'string' ? val.trim() : '';
@@ -25,6 +30,28 @@ function clampNumber(val: unknown, fallback: number, min: number, max: number): 
   return Math.min(max, Math.max(min, num));
 }
 
+export function sanitizeHexColor(val: unknown, fallback: string): string {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed.toLowerCase();
+  return fallback;
+}
+
+export function sanitizeAssetUrl(val: unknown, fallback: string): string {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > MAX_ASSET_URL_LENGTH) return fallback;
+  if (
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('data:image/')
+  ) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 /**
  * Normalizes and strictly bounds a WeddingEventConfig into the exact schema
  * enforced by `/firestore.rules` and `/firebase-blueprint.json`.
@@ -38,6 +65,8 @@ export function sanitizeInvitationForFirestore(
   const eb = config.englishFront;
   const dm = config.detailsModal;
   const st = config.stamp;
+  const th = config.theme ?? def.theme;
+  const as = config.assets ?? def.assets;
 
   const dateLines: [string, string, string] = [
     clampString(eb.dateLines?.[0], def.englishFront.dateLines[0], 0, 10),
@@ -110,13 +139,38 @@ export function sanitizeInvitationForFirestore(
       line2: clampString(st.line2, def.stamp.line2, 0, 40),
       footer: clampString(st.footer, def.stamp.footer, 0, 40),
     },
+    theme: {
+      stageBg: sanitizeHexColor(th.stageBg, def.theme.stageBg),
+      persianCardBg: sanitizeHexColor(th.persianCardBg, def.theme.persianCardBg),
+      persianCardText: sanitizeHexColor(th.persianCardText, def.theme.persianCardText),
+      persianCardAccent: sanitizeHexColor(th.persianCardAccent, def.theme.persianCardAccent),
+      englishCardBg: sanitizeHexColor(th.englishCardBg, def.theme.englishCardBg),
+      englishCardText: sanitizeHexColor(th.englishCardText, def.theme.englishCardText),
+      englishCardAccent: sanitizeHexColor(th.englishCardAccent, def.theme.englishCardAccent),
+      englishRibbonBg: sanitizeHexColor(th.englishRibbonBg, def.theme.englishRibbonBg),
+      modalBg: sanitizeHexColor(th.modalBg, def.theme.modalBg),
+      modalText: sanitizeHexColor(th.modalText, def.theme.modalText),
+      modalAccent: sanitizeHexColor(th.modalAccent, def.theme.modalAccent),
+      modalDivider: sanitizeHexColor(th.modalDivider, def.theme.modalDivider),
+      stampAccent: sanitizeHexColor(th.stampAccent, def.theme.stampAccent),
+      controlsBg: sanitizeHexColor(th.controlsBg, def.theme.controlsBg),
+      controlsText: sanitizeHexColor(th.controlsText, def.theme.controlsText),
+    },
+    assets: {
+      bridalLaceBg: sanitizeAssetUrl(as.bridalLaceBg, def.assets.bridalLaceBg),
+      parchmentMarble: sanitizeAssetUrl(as.parchmentMarble, def.assets.parchmentMarble),
+      champagneLining: sanitizeAssetUrl(as.champagneLining, def.assets.champagneLining),
+      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily),
+      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid),
+      goldenWaxSeal: sanitizeAssetUrl(as.goldenWaxSeal, def.assets.goldenWaxSeal),
+    },
     updatedBy: uid.slice(0, 128),
   };
 }
 
 /**
  * Safely merges a remote Firestore invitation document onto default `WEDDING_CONFIG`,
- * preserving local static image assets and filling any missing fields cleanly.
+ * validating colors and image URLs while filling any missing fields cleanly.
  */
 export function mergeInvitationWithDefaults(
   remote: Record<string, unknown> | null | undefined
@@ -130,6 +184,8 @@ export function mergeInvitationWithDefaults(
   const eb = (remote.englishBack ?? {}) as Partial<WeddingEventConfig['englishFront']>;
   const dm = (remote.detailsModal ?? {}) as Partial<WeddingEventConfig['detailsModal']>;
   const st = (remote.stamp ?? {}) as Partial<WeddingEventConfig['stamp']>;
+  const th = (remote.theme ?? {}) as Partial<WeddingEventConfig['theme']>;
+  const as = (remote.assets ?? {}) as Partial<WeddingEventConfig['assets']>;
 
   const remoteDateLines = Array.isArray(eb.dateLines) && eb.dateLines.length === 3
     ? ([
@@ -175,6 +231,30 @@ export function mergeInvitationWithDefaults(
       ...def.stamp,
       ...st,
     },
-    assets: { ...def.assets },
+    theme: {
+      stageBg: sanitizeHexColor(th.stageBg, def.theme.stageBg),
+      persianCardBg: sanitizeHexColor(th.persianCardBg, def.theme.persianCardBg),
+      persianCardText: sanitizeHexColor(th.persianCardText, def.theme.persianCardText),
+      persianCardAccent: sanitizeHexColor(th.persianCardAccent, def.theme.persianCardAccent),
+      englishCardBg: sanitizeHexColor(th.englishCardBg, def.theme.englishCardBg),
+      englishCardText: sanitizeHexColor(th.englishCardText, def.theme.englishCardText),
+      englishCardAccent: sanitizeHexColor(th.englishCardAccent, def.theme.englishCardAccent),
+      englishRibbonBg: sanitizeHexColor(th.englishRibbonBg, def.theme.englishRibbonBg),
+      modalBg: sanitizeHexColor(th.modalBg, def.theme.modalBg),
+      modalText: sanitizeHexColor(th.modalText, def.theme.modalText),
+      modalAccent: sanitizeHexColor(th.modalAccent, def.theme.modalAccent),
+      modalDivider: sanitizeHexColor(th.modalDivider, def.theme.modalDivider),
+      stampAccent: sanitizeHexColor(th.stampAccent, def.theme.stampAccent),
+      controlsBg: sanitizeHexColor(th.controlsBg, def.theme.controlsBg),
+      controlsText: sanitizeHexColor(th.controlsText, def.theme.controlsText),
+    },
+    assets: {
+      bridalLaceBg: sanitizeAssetUrl(as.bridalLaceBg, def.assets.bridalLaceBg),
+      parchmentMarble: sanitizeAssetUrl(as.parchmentMarble, def.assets.parchmentMarble),
+      champagneLining: sanitizeAssetUrl(as.champagneLining, def.assets.champagneLining),
+      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily),
+      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid),
+      goldenWaxSeal: sanitizeAssetUrl(as.goldenWaxSeal, def.assets.goldenWaxSeal),
+    },
   };
 }

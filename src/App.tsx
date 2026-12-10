@@ -244,7 +244,8 @@ function PublicInvitationView() {
       dir="rtl"
       data-testid="wedding-stage"
       data-state={phase}
-      className="relative h-full w-full overflow-hidden bg-[#dedddc]"
+      style={{ backgroundColor: config.theme.stageBg }}
+      className="relative h-full w-full overflow-hidden"
     >
       {/* Full-viewport Bridal White Floral Lace Backdrop */}
       <div
@@ -255,13 +256,12 @@ function PublicInvitationView() {
           filter: 'brightness(1.03) contrast(0.95)',
         }}
       />
-      {/* Soft misty ivory radial veil ensuring card & wax seal contrast */}
+      {/* Soft misty veil tinted by stageBg ensuring card & wax seal contrast */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.22) 0%, rgba(222,221,220,0.34) 100%)',
+          background: `radial-gradient(circle at 50% 45%, ${config.theme.stageBg}2e 0%, ${config.theme.stageBg}66 100%)`,
         }}
       />
 
@@ -295,6 +295,8 @@ function PublicInvitationView() {
         isPlaying={isPlaying}
         isFullscreen={isFullscreen}
         detailsTitle={config.detailsModal.title}
+        controlsBg={config.theme.controlsBg}
+        controlsText={config.theme.controlsText}
         onTogglePlay={handleTogglePlay}
         onOpenDetails={() => {
           cancelAutoFlip();

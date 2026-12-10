@@ -26,9 +26,10 @@ import {
 } from '../lib/invitationStore';
 import { getPublicInvitationUrl } from '../utils/adminRouting';
 import { toPersianDigits } from '../utils/countdown';
+import { AdminAppearanceTab } from './AdminAppearanceTab';
 import { InvitationCard } from './InvitationCard';
 
-type AdminTab = 'persian' | 'english' | 'ceremony' | 'rsvps';
+type AdminTab = 'persian' | 'english' | 'ceremony' | 'appearance' | 'rsvps';
 type RsvpFilter = 'all' | 'yes' | 'no';
 
 function toDatetimeLocalValue(iso: string): string {
@@ -358,6 +359,47 @@ export function AdminPanel() {
     });
   };
 
+  const updateTheme = <K extends keyof WeddingEventConfig['theme']>(
+    key: K,
+    value: WeddingEventConfig['theme'][K]
+  ) => {
+    updateDraft((prev) => ({
+      ...prev,
+      theme: { ...prev.theme, [key]: value },
+    }));
+  };
+
+  const applyThemePreset = (theme: WeddingEventConfig['theme']) => {
+    updateDraft((prev) => ({
+      ...prev,
+      theme: { ...theme },
+    }));
+  };
+
+  const resetTheme = () => {
+    updateDraft((prev) => ({
+      ...prev,
+      theme: { ...WEDDING_CONFIG.theme },
+    }));
+  };
+
+  const updateAsset = <K extends keyof WeddingEventConfig['assets']>(
+    key: K,
+    value: WeddingEventConfig['assets'][K]
+  ) => {
+    updateDraft((prev) => ({
+      ...prev,
+      assets: { ...prev.assets, [key]: value },
+    }));
+  };
+
+  const resetAssets = () => {
+    updateDraft((prev) => ({
+      ...prev,
+      assets: { ...WEDDING_CONFIG.assets },
+    }));
+  };
+
   // ==================== AUTH LOADING ====================
   if (authLoading) {
     return (
@@ -479,6 +521,7 @@ export function AdminPanel() {
     { id: 'persian', label: 'روی فارسی کارت' },
     { id: 'english', label: 'پشت انگلیسی و پاکت' },
     { id: 'ceremony', label: 'اطلاعات مراسم و فرم' },
+    { id: 'appearance', label: 'تصاویر و رنگ‌ها' },
     { id: 'rsvps', label: 'پاسخ مهمانان' },
   ];
 
@@ -1218,6 +1261,16 @@ export function AdminPanel() {
                     </section>
                   </>
                 )}
+                {activeTab === 'appearance' && (
+                  <AdminAppearanceTab
+                    draft={draft}
+                    onUpdateTheme={updateTheme}
+                    onApplyThemePreset={applyThemePreset}
+                    onResetTheme={resetTheme}
+                    onUpdateAsset={updateAsset}
+                    onResetAssets={resetAssets}
+                  />
+                )}
               </div>
 
               {/* Sticky Live Card Preview Column */}
@@ -1237,7 +1290,15 @@ export function AdminPanel() {
                     </button>
                   </div>
 
-                  <div className="flex justify-center rounded-lg bg-[#f3f0ea] py-4">
+                  <div
+                    style={{
+                      backgroundColor: draft.theme.stageBg,
+                      backgroundImage: `url(${draft.assets.bridalLaceBg})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                    }}
+                    className="flex justify-center rounded-lg py-4"
+                  >
                     <InvitationCard
                       config={draft}
                       width={260}
@@ -1247,6 +1308,66 @@ export function AdminPanel() {
                       onFlip={() => setPreviewFlipped((prev) => !prev)}
                     />
                   </div>
+
+                  {activeTab === 'appearance' && (
+                    <div className="mt-3 space-y-2.5 border-t border-[#efeae2] pt-3">
+                      <div className="text-[12px] font-bold text-[#4a433c]">
+                        پیش‌نمایش پاکت، مهر و دکمه‌ها
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="overflow-hidden rounded-lg border border-[#e5dfd6] text-center">
+                          <div
+                            className="h-12 w-full bg-cover bg-center"
+                            style={{ backgroundImage: `url(${draft.assets.parchmentMarble})` }}
+                          />
+                          <div className="bg-[#faf8f5] py-1 text-[10.5px] text-[#6b635a]">
+                            روی پاکت
+                          </div>
+                        </div>
+                        <div className="overflow-hidden rounded-lg border border-[#e5dfd6] text-center">
+                          <div
+                            className="h-12 w-full bg-cover bg-center"
+                            style={{ backgroundImage: `url(${draft.assets.champagneLining})` }}
+                          />
+                          <div className="bg-[#faf8f5] py-1 text-[10.5px] text-[#6b635a]">
+                            آستر داخلی
+                          </div>
+                        </div>
+                        <div className="overflow-hidden rounded-lg border border-[#e5dfd6] text-center">
+                          <div
+                            className="flex h-12 w-full items-center justify-center bg-cover bg-center p-1"
+                            style={{ backgroundImage: `url(${draft.assets.parchmentMarble})` }}
+                          >
+                            <img
+                              src={draft.assets.goldenWaxSeal}
+                              alt="مهر موم"
+                              className="h-9 w-9 object-contain"
+                            />
+                          </div>
+                          <div className="bg-[#faf8f5] py-1 text-[10.5px] text-[#6b635a]">
+                            مهر موم
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-[#e5dfd6] p-2" style={{ backgroundColor: draft.theme.modalBg }}>
+                        <span
+                          className="rounded-full px-3 py-1 text-[11px] font-bold text-white"
+                          style={{ backgroundColor: draft.theme.modalAccent }}
+                        >
+                          دکمه ثبت فرم
+                        </span>
+                        <span
+                          className="rounded-full border border-black/10 px-3 py-1 text-[11px] font-semibold"
+                          style={{
+                            backgroundColor: draft.theme.controlsBg,
+                            color: draft.theme.controlsText,
+                          }}
+                        >
+                          اطلاعات مراسم
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Subdomain & Hidden Access Reference */}

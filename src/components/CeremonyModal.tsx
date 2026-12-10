@@ -36,20 +36,20 @@ interface CeremonyModalProps {
 }
 
 /** Delicate hand-drawn gold heart flourish matching Digipostal widget divider #10 */
-function HeartFlourishDivider() {
+function HeartFlourishDivider({ color }: { color: string }) {
   return (
     <div aria-hidden="true" className="my-7 flex w-full items-center justify-center px-2">
       <svg viewBox="0 0 360 54" fill="none" className="h-12 w-full max-w-[340px]">
         <path
           d="M22 44 C10 44, 6 31, 14 23 C25 12, 52 17, 88 29 C124 41, 156 41, 178 30 C193 22, 198 11, 190 6 C182 1, 174 8, 179 18 C184 8, 176 1, 168 6 C160 11, 165 22, 180 30 C202 41, 234 41, 270 29 C306 17, 333 12, 344 23 C352 31, 348 44, 336 44 C327 44, 323 36, 329 31 C334 27, 341 31, 339 37"
-          stroke="#f3bd6d"
+          stroke={color}
           strokeWidth="1.65"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           d="M22 44 C31 44, 35 36, 29 31 C24 27, 17 31, 19 37"
-          stroke="#f3bd6d"
+          stroke={color}
           strokeWidth="1.65"
           strokeLinecap="round"
         />
@@ -59,30 +59,30 @@ function HeartFlourishDivider() {
 }
 
 /** Gold minimalist line with open circles at ends & center (Digipostal widget divider #2) */
-function DotLineDivider() {
+function DotLineDivider({ color }: { color: string }) {
   return (
     <div aria-hidden="true" className="my-7 flex w-full items-center justify-center px-3">
       <svg viewBox="0 0 340 20" fill="none" className="h-5 w-full max-w-[330px]">
-        <circle cx="8" cy="10" r="3.5" stroke="#f3bd6d" strokeWidth="1.6" />
-        <line x1="12" y1="10" x2="162" y2="10" stroke="#f3bd6d" strokeWidth="1.5" />
-        <circle cx="170" cy="10" r="6" stroke="#f3bd6d" strokeWidth="1.8" />
-        <line x1="178" y1="10" x2="328" y2="10" stroke="#f3bd6d" strokeWidth="1.5" />
-        <circle cx="332" cy="10" r="3.5" stroke="#f3bd6d" strokeWidth="1.6" />
+        <circle cx="8" cy="10" r="3.5" stroke={color} strokeWidth="1.6" />
+        <line x1="12" y1="10" x2="162" y2="10" stroke={color} strokeWidth="1.5" />
+        <circle cx="170" cy="10" r="6" stroke={color} strokeWidth="1.8" />
+        <line x1="178" y1="10" x2="328" y2="10" stroke={color} strokeWidth="1.5" />
+        <circle cx="332" cy="10" r="3.5" stroke={color} strokeWidth="1.6" />
       </svg>
     </div>
   );
 }
 
-/** Animated green checkmark SVG matching preview-v27 keyframes */
-function AnimatedSuccessCheck() {
+/** Animated checkmark SVG matching preview-v27 keyframes */
+function AnimatedSuccessCheck({ accentColor }: { accentColor: string }) {
   return (
     <svg width="96" height="96" viewBox="0 0 133 133" className="mx-auto">
       <g className="svg-check-group" fill="none" fillRule="evenodd">
-        <circle fill="#8cb68d" cx="66.5" cy="66.5" r="54.5" />
+        <circle fill={accentColor} cx="66.5" cy="66.5" r="54.5" />
         <circle className="svg-check-white-circle" fill="#FFFFFF" cx="66.5" cy="66.5" r="55.5" />
         <circle
           className="svg-check-outline"
-          stroke="#8cb68d"
+          stroke={accentColor}
           strokeWidth="4"
           cx="66.5"
           cy="66.5"
@@ -312,10 +312,16 @@ export function CeremonyModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[22px] bg-white text-[#383431] shadow-[0_24px_64px_rgba(0,0,0,0.28)]">
+      <div
+        style={{
+          backgroundColor: config.theme.modalBg,
+          color: config.theme.modalText,
+        }}
+        className="relative flex max-h-[90vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[22px] shadow-[0_24px_64px_rgba(0,0,0,0.28)]"
+      >
         {/* Sticky Modal Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#f0ede9] px-5 py-4">
-          <h2 id="ceremony-modal-title" className="text-[16px] font-bold text-[#3f3a36]">
+        <div className="flex shrink-0 items-center justify-between border-b border-black/8 px-5 py-4">
+          <h2 id="ceremony-modal-title" className="text-[16px] font-bold">
             {detailsModal.title}
           </h2>
           <button
@@ -323,28 +329,31 @@ export function CeremonyModal({
             onClick={onClose}
             aria-label="بستن اطلاعات مراسم"
             data-testid="close-modal-btn"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#4a4541] transition-colors hover:bg-[#f3f1ee] focus-visible:outline-2 focus-visible:outline-[#8cb68d]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full opacity-80 transition-colors hover:bg-black/5 hover:opacity-100 focus-visible:outline-2"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="modal-scrollbar flex-1 overflow-y-auto px-5 pb-24 pt-6 text-center">
+        <div
+          data-testid="ceremony-modal-scroll"
+          className="modal-scrollbar flex-1 overflow-y-auto px-5 pb-24 pt-6 text-center"
+        >
           {/* Poetic Welcome Heading */}
           <div className="space-y-2">
-            <p className="text-[20px] font-bold leading-[1.7] text-[#35312e] [text-wrap:balance]">
+            <p className="text-[20px] font-bold leading-[1.7] [text-wrap:balance]">
               {detailsModal.welcomeLine1}
               <br />
               {detailsModal.welcomeLine2}
             </p>
           </div>
 
-          <HeartFlourishDivider />
+          <HeartFlourishDivider color={config.theme.modalDivider} />
 
           {/* Live Countdown Timer */}
           <section aria-label={detailsModal.countdownTitle}>
-            <h3 className="mb-4 text-[16px] font-bold text-[#4a4541]">
+            <h3 className="mb-4 text-[16px] font-bold opacity-90">
               {detailsModal.countdownTitle}
             </h3>
 
@@ -360,10 +369,10 @@ export function CeremonyModal({
                 { value: countdown.seconds, label: 'ثانیه' },
               ].map((unit) => (
                 <div key={unit.label} className="flex flex-col items-center">
-                  <span className="text-[32px] font-extrabold leading-none text-[#3d3935] tabular-nums">
+                  <span className="text-[32px] font-extrabold leading-none tabular-nums">
                     {toPersianDigits(unit.value)}
                   </span>
-                  <span className="mt-1.5 text-[13px] font-medium text-[#6b655f]">
+                  <span className="mt-1.5 text-[13px] font-medium opacity-75">
                     {unit.label}
                   </span>
                 </div>
@@ -469,7 +478,7 @@ export function CeremonyModal({
                 data-testid="routing-btn"
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#dcd7cf] bg-[#faf8f5] px-4 py-1.5 text-[13px] font-medium text-[#4a4541] transition-colors hover:bg-[#f1ede6]"
               >
-                <Navigation className="h-3.5 w-3.5 text-[#8cb68d]" />
+                <Navigation className="h-3.5 w-3.5" style={{ color: config.theme.modalAccent }} />
                 <span>مسیریابی</span>
               </button>
 
@@ -521,22 +530,26 @@ export function CeremonyModal({
             </div>
           </section>
 
-          <HeartFlourishDivider />
+          <HeartFlourishDivider color={config.theme.modalDivider} />
 
           {/* RSVP & Memorial Form OR Success Confirmation */}
           {submittedSuccess ? (
             <div data-testid="rsvp-success" className="py-6 text-center">
-              <AnimatedSuccessCheck />
-              <p className="mt-4 text-[17px] font-bold text-[#3f5e41]">
+              <AnimatedSuccessCheck accentColor={config.theme.modalAccent} />
+              <p className="mt-4 text-[17px] font-bold" style={{ color: config.theme.modalText }}>
                 {detailsModal.successMessage}
               </p>
-              <p className="mt-1.5 text-[13.5px] text-[#6d6761]">
+              <p className="mt-1.5 text-[13.5px] opacity-75">
                 از همراهی و پیام پرمهر شما سپاسگزاریم
               </p>
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-full border border-[#8cb68d] px-5 py-2 text-[13.5px] font-semibold text-[#557e57] transition-colors hover:bg-[#f0f6f0]"
+                style={{
+                  borderColor: config.theme.modalAccent,
+                  color: config.theme.modalAccent,
+                }}
+                className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-full border px-5 py-2 text-[13.5px] font-semibold transition-colors hover:bg-black/5"
               >
                 {detailsModal.submitNewLabel}
               </button>
@@ -586,11 +599,15 @@ export function CeremonyModal({
                 key={`attend-${errors.attendance ? shakeTrigger : 0}`}
                 className={errors.attendance ? 'animate-shake-x' : ''}
               >
-                <fieldset>
-                  <legend className="mb-3 w-full text-center text-[15px] font-bold text-[#3f3a36]">
-                    <span className="ml-1 text-[#5f5a55]">✽</span>
+                <div role="radiogroup" aria-labelledby="attendance-question-label">
+                  <div
+                    id="attendance-question-label"
+                    className="mb-3 w-full text-center text-[15px] font-bold"
+                    style={{ color: config.theme.modalText }}
+                  >
+                    <span className="ml-1 opacity-75">✽</span>
                     {detailsModal.attendanceQuestion}
-                  </legend>
+                  </div>
 
                   <div className="space-y-2.5">
                     {(
@@ -601,41 +618,55 @@ export function CeremonyModal({
                     ).map((option) => {
                       const selected = attendance === option.value;
                       return (
-                        <label
+                        <button
                           key={option.value}
-                          className={`flex cursor-pointer items-center justify-start gap-3 rounded-md border px-4 py-3.5 text-[14.5px] font-medium transition-colors ${
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          data-testid={`attendance-${option.value}`}
+                          onClick={() => {
+                            setAttendance(option.value);
+                            if (errors.attendance) {
+                              setErrors((prev) => ({ ...prev, attendance: undefined }));
+                            }
+                          }}
+                          style={
                             selected
-                              ? 'border-[#8cb68d] bg-[#f1f7f1] text-[#2e4830]'
-                              : 'border-transparent bg-[#f2f2f2] text-[#45403c] hover:bg-[#eae8e5]'
-                          }`}
+                              ? {
+                                  borderColor: config.theme.modalAccent,
+                                  backgroundColor: `${config.theme.modalAccent}1A`,
+                                  color: config.theme.modalText,
+                                }
+                              : {
+                                  borderColor: 'transparent',
+                                  backgroundColor: '#f2f2f2',
+                                  color: config.theme.modalText,
+                                }
+                          }
+                          className="flex w-full cursor-pointer items-center justify-start gap-3 rounded-md border px-4 py-3.5 text-right text-[14.5px] font-medium transition-colors hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
-                          <input
-                            type="radio"
-                            name="attendance"
-                            value={option.value}
-                            checked={selected}
-                            onChange={() => {
-                              setAttendance(option.value);
-                              if (errors.attendance) {
-                                setErrors((prev) => ({ ...prev, attendance: undefined }));
-                              }
-                            }}
-                            className="sr-only"
-                          />
                           <span
                             aria-hidden="true"
+                            style={
+                              selected
+                                ? {
+                                    borderColor: config.theme.modalAccent,
+                                    backgroundColor: config.theme.modalAccent,
+                                  }
+                                : undefined
+                            }
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                              selected ? 'border-[#7da97f] bg-[#8cb68d]' : 'border-[#a6a09a] bg-transparent'
+                              selected ? '' : 'border-[#a6a09a] bg-transparent'
                             }`}
                           >
                             {selected && <span className="h-2 w-2 rounded-full bg-white" />}
                           </span>
                           <span>{option.label}</span>
-                        </label>
+                        </button>
                       );
                     })}
                   </div>
-                </fieldset>
+                </div>
                 {errors.attendance && (
                   <p role="alert" className="mt-1.5 text-center text-[12.5px] font-medium text-[#c84646]">
                     {errors.attendance}
@@ -643,18 +674,19 @@ export function CeremonyModal({
                 )}
               </div>
 
-              <HeartFlourishDivider />
+              <HeartFlourishDivider color={config.theme.modalDivider} />
 
               {/* Memorial Guestbook Box */}
               <div>
                 <label
                   htmlFor="rsvp-memorial-msg"
-                  className="mb-3 block text-center text-[15px] font-bold text-[#3f3a36]"
+                  className="mb-3 block text-center text-[15px] font-bold"
+                  style={{ color: config.theme.modalText }}
                 >
                   {detailsModal.memorialQuestion}
                 </label>
 
-                <div className="relative rounded-md bg-[#f2f2f2] p-3.5 transition-colors focus-within:bg-white focus-within:ring-1 focus-within:ring-[#8cb68d]">
+                <div className="relative rounded-md bg-[#f2f2f2] p-3.5 transition-colors focus-within:bg-white focus-within:ring-1 focus-within:ring-black/20">
                   <textarea
                     id="rsvp-memorial-msg"
                     rows={4}
@@ -666,7 +698,7 @@ export function CeremonyModal({
                 </div>
               </div>
 
-              <DotLineDivider />
+              <DotLineDivider color={config.theme.modalDivider} />
             </form>
           )}
 
@@ -701,15 +733,21 @@ export function CeremonyModal({
           )}
         </div>
 
-        {/* Floating Sage-Green Bottom Submit Button (exact match to ref-details-1.png & ref-modal-bottom.png) */}
+        {/* Floating Bottom Submit Button */}
         {!submittedSuccess && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white via-white/95 to-transparent pb-5 pt-6">
+          <div
+            style={{
+              background: `linear-gradient(to top, ${config.theme.modalBg} 30%, ${config.theme.modalBg}eb 70%, transparent 100%)`,
+            }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5 pt-6"
+          >
             <button
               type="submit"
               form="rsvp-form"
               disabled={isSubmitting}
               data-testid="submit-rsvp-btn"
-              className="pointer-events-auto cursor-pointer rounded-full bg-[#8cb68d] px-9 py-3 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(116,162,118,0.42)] transition-all duration-150 hover:bg-[#7ca87d] active:scale-95 disabled:cursor-wait disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#69966b]"
+              style={{ backgroundColor: config.theme.modalAccent }}
+              className="pointer-events-auto cursor-pointer rounded-full px-9 py-3 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(0,0,0,0.22)] transition-all duration-150 hover:brightness-95 active:scale-95 disabled:cursor-wait disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {isSubmitting ? 'در حال ثبت...' : detailsModal.submitLabel}
             </button>

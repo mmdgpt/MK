@@ -48,6 +48,23 @@ export interface WeddingEventConfig {
     footer: string;
   };
   autoFlipSeconds: number;
+  theme: {
+    stageBg: string;
+    persianCardBg: string;
+    persianCardText: string;
+    persianCardAccent: string;
+    englishCardBg: string;
+    englishCardText: string;
+    englishCardAccent: string;
+    englishRibbonBg: string;
+    modalBg: string;
+    modalText: string;
+    modalAccent: string;
+    modalDivider: string;
+    stampAccent: string;
+    controlsBg: string;
+    controlsText: string;
+  };
   assets: {
     bridalLaceBg: string;
     parchmentMarble: string;
@@ -108,6 +125,23 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     footer: 'تمبر طلایی',
   },
   autoFlipSeconds: 5,
+  theme: {
+    stageBg: '#dedddc',
+    persianCardBg: '#918983',
+    persianCardText: '#ffffff',
+    persianCardAccent: '#ebd197',
+    englishCardBg: '#f5f3f0',
+    englishCardText: '#7a746c',
+    englishCardAccent: '#ab8c4a',
+    englishRibbonBg: '#ece8e1',
+    modalBg: '#ffffff',
+    modalText: '#383431',
+    modalAccent: '#8cb68d',
+    modalDivider: '#f3bd6d',
+    stampAccent: '#b79348',
+    controlsBg: '#ffffff',
+    controlsText: '#231f1d',
+  },
   assets: {
     bridalLaceBg: '/src/assets/images/bridal_lace_bg_1796879305154.jpg',
     parchmentMarble: '/src/assets/images/parchment_marble_tex_1796879307100.jpg',
@@ -117,6 +151,83 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     goldenWaxSeal: '/src/assets/images/golden_wax_seal_1796879309581.jpg',
   },
 };
+
+export interface ThemePreset {
+  id: string;
+  label: string;
+  theme: WeddingEventConfig['theme'];
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'original',
+    label: 'طرح اصلی شیپوری',
+    theme: { ...WEDDING_CONFIG.theme },
+  },
+  {
+    id: 'emerald-ivory',
+    label: 'زمردی و عاجی',
+    theme: {
+      stageBg: '#e4e7e2',
+      persianCardBg: '#3f574b',
+      persianCardText: '#faf9f6',
+      persianCardAccent: '#e6c889',
+      englishCardBg: '#f7f5f0',
+      englishCardText: '#5c635d',
+      englishCardAccent: '#9d7d3d',
+      englishRibbonBg: '#e9ece6',
+      modalBg: '#ffffff',
+      modalText: '#2e3832',
+      modalAccent: '#4f7a65',
+      modalDivider: '#d6b26a',
+      stampAccent: '#9d7d3d',
+      controlsBg: '#ffffff',
+      controlsText: '#25332b',
+    },
+  },
+  {
+    id: 'rose-champagne',
+    label: 'رزگلد و شامپاینی',
+    theme: {
+      stageBg: '#ebe4e2',
+      persianCardBg: '#8c7273',
+      persianCardText: '#ffffff',
+      persianCardAccent: '#f2d9b6',
+      englishCardBg: '#faf6f4',
+      englishCardText: '#7a6868',
+      englishCardAccent: '#b07b6d',
+      englishRibbonBg: '#f1e7e4',
+      modalBg: '#ffffff',
+      modalText: '#3e3232',
+      modalAccent: '#a97b7c',
+      modalDivider: '#dfad8c',
+      stampAccent: '#b07b6d',
+      controlsBg: '#ffffff',
+      controlsText: '#3b2e2e',
+    },
+  },
+  {
+    id: 'midnight-gold',
+    label: 'سرمه‌ای و طلایی',
+    theme: {
+      stageBg: '#dce0e6',
+      persianCardBg: '#2e384a',
+      persianCardText: '#f7f6f2',
+      persianCardAccent: '#e6c57a',
+      englishCardBg: '#f6f5f2',
+      englishCardText: '#576070',
+      englishCardAccent: '#9e7d36',
+      englishRibbonBg: '#e7e9ee',
+      modalBg: '#ffffff',
+      modalText: '#272f3d',
+      modalAccent: '#465d82',
+      modalDivider: '#d8b467',
+      stampAccent: '#9e7d36',
+      controlsBg: '#ffffff',
+      controlsText: '#1f2633',
+    },
+  },
+];
 
 export const OWNER_ADMIN_EMAIL = 'mmdgptt@gmail.com';
 

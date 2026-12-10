@@ -23,6 +23,14 @@
           "type": "object",
           "description": "Postage stamp texts displayed on the flipped envelope."
         },
+        "theme": {
+          "type": "object",
+          "description": "15 customizable hex color tokens for stage, Persian/English card faces, modal, stamp, and bottom controls."
+        },
+        "assets": {
+          "type": "object",
+          "description": "6 customizable image URLs or compressed data URLs for backdrop, envelope textures, florals, and wax seal."
+        },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

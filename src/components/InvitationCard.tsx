@@ -1,4 +1,4 @@
-import { WeddingEventConfig } from '../data/weddingConfig';
+import { WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
 import { useTransparentCutout } from '../utils/imageCutout';
 
 interface InvitationCardProps {
@@ -23,9 +23,11 @@ export function InvitationCard({
   interactive,
   onFlip,
 }: InvitationCardProps) {
-  const { englishFront, persianBack, assets } = config;
+  const { englishFront, persianBack, assets, theme } = config;
   const callaLilyCutout = useTransparentCutout(assets.callaLily, 238);
   const orchidCutout = useTransparentCutout(assets.whiteOrchid, 238);
+  const isDefaultCalla = assets.callaLily === WEDDING_CONFIG.assets.callaLily;
+  const isDefaultOrchid = assets.whiteOrchid === WEDDING_CONFIG.assets.whiteOrchid;
 
   // Proportional font scale factor relative to reference 320px baseline width
   const scale = width / 320;
@@ -59,15 +61,17 @@ export function InvitationCard({
           }}
           className="preserve-3d relative h-full w-full"
         >
-          {/* ================= BACK SIDE (ENGLISH CREAM) ================= */}
+          {/* ================= BACK SIDE (ENGLISH EDITORIAL) ================= */}
           <div
             dir="ltr"
             style={{
               transform: 'rotateY(180deg) translateZ(1px)',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              backgroundColor: theme.englishCardBg,
+              color: theme.englishCardText,
             }}
-            className="backface-hidden absolute inset-0 overflow-hidden bg-[#f5f3f0] text-[#7a746c] shadow-[0_18px_45px_rgba(45,38,30,0.28)]"
+            className="backface-hidden absolute inset-0 overflow-hidden shadow-[0_18px_45px_rgba(45,38,30,0.28)]"
           >
             {/* Subtle paper fiber grain sheen */}
             <div
@@ -90,8 +94,10 @@ export function InvitationCard({
                 borderBottomLeftRadius: `${Math.round(28 * scale)}px`,
                 borderBottomRightRadius: `${Math.round(28 * scale)}px`,
                 fontVariantNumeric: 'lining-nums tabular-nums',
+                backgroundColor: `${theme.englishRibbonBg}e6`,
+                color: theme.englishCardText,
               }}
-              className="absolute z-10 flex flex-col items-center justify-center bg-[#ece8e1]/90 font-editorial-serif font-semibold leading-[1.16] tracking-wide text-[#7c766e]"
+              className="absolute z-10 flex flex-col items-center justify-center font-editorial-serif font-semibold leading-[1.16] tracking-wide"
             >
               {englishFront.dateLines.map((part, idx) => (
                 <span key={`${idx}-${part}`} style={{ fontSize: `${Math.round(22 * scale)}px` }}>
@@ -104,16 +110,23 @@ export function InvitationCard({
             <div
               style={{
                 inset: `${Math.round(18 * scale)}px`,
+                borderColor: `${theme.englishCardText}55`,
               }}
-              className="pointer-events-none absolute border border-[#cbc6bf]"
+              className="pointer-events-none absolute border"
             >
               <div
-                style={{ bottom: `${Math.round(108 * scale)}px` }}
-                className="absolute left-0 right-0 h-px bg-[#cbc6bf]"
+                style={{
+                  bottom: `${Math.round(108 * scale)}px`,
+                  backgroundColor: `${theme.englishCardText}55`,
+                }}
+                className="absolute left-0 right-0 h-px"
               />
               <div
-                style={{ bottom: `${Math.round(70 * scale)}px` }}
-                className="absolute left-0 right-0 h-px bg-[#cbc6bf]"
+                style={{
+                  bottom: `${Math.round(70 * scale)}px`,
+                  backgroundColor: `${theme.englishCardText}55`,
+                }}
+                className="absolute left-0 right-0 h-px"
               />
             </div>
 
@@ -128,7 +141,7 @@ export function InvitationCard({
                 width: `${Math.round(182 * scale)}px`,
                 height: `${Math.round(182 * scale)}px`,
                 transform: 'rotate(-8deg)',
-                filter: 'saturate(0.18) contrast(1.06)',
+                filter: isDefaultCalla ? 'saturate(0.18) contrast(1.06)' : undefined,
               }}
               className="pointer-events-none absolute z-20 object-contain"
             />
@@ -143,7 +156,7 @@ export function InvitationCard({
                 right: `${Math.round(-52 * scale)}px`,
                 width: `${Math.round(196 * scale)}px`,
                 height: `${Math.round(196 * scale)}px`,
-                filter: 'saturate(0.16) contrast(1.05)',
+                filter: isDefaultOrchid ? 'saturate(0.16) contrast(1.05)' : undefined,
               }}
               className="pointer-events-none absolute z-20 object-contain"
             />
@@ -159,8 +172,11 @@ export function InvitationCard({
             >
               <div className="flex flex-col items-start">
                 <p
-                  style={{ fontSize: `${Math.round(12.5 * scale)}px` }}
-                  className="font-editorial-serif font-medium tracking-[0.02em] text-[#837c73]"
+                  style={{
+                    fontSize: `${Math.round(12.5 * scale)}px`,
+                    color: theme.englishCardText,
+                  }}
+                  className="font-editorial-serif font-medium tracking-[0.02em] opacity-90"
                 >
                   {englishFront.kicker}
                 </p>
@@ -169,8 +185,9 @@ export function InvitationCard({
                   style={{
                     marginTop: `${Math.round(6 * scale)}px`,
                     lineHeight: 0.96,
+                    color: theme.englishCardAccent,
                   }}
-                  className="font-script-gold text-[#ab8c4a]"
+                  className="font-script-gold"
                 >
                   <div style={{ fontSize: `${Math.round(52 * scale)}px` }}>
                     {englishFront.brideName}
@@ -195,8 +212,9 @@ export function InvitationCard({
                     fontSize: `${Math.round(13.5 * scale)}px`,
                     paddingRight: `${Math.round(34 * scale)}px`,
                     fontVariantNumeric: 'lining-nums',
+                    color: theme.englishCardText,
                   }}
-                  className="flex items-center justify-center font-editorial-serif font-semibold tracking-[0.02em] text-[#7c756c]"
+                  className="flex items-center justify-center font-editorial-serif font-semibold tracking-[0.02em]"
                 >
                   {englishFront.fullDate}
                 </div>
@@ -206,8 +224,9 @@ export function InvitationCard({
                     paddingTop: `${Math.round(10 * scale)}px`,
                     fontSize: `${Math.round(10.5 * scale)}px`,
                     fontVariantNumeric: 'lining-nums',
+                    color: theme.englishCardText,
                   }}
-                  className="flex flex-col justify-center font-editorial-serif font-medium leading-[1.45] text-[#878078]"
+                  className="flex flex-col justify-center font-editorial-serif font-medium leading-[1.45] opacity-90"
                 >
                   <span>{englishFront.addressLine1}</span>
                   <span>{englishFront.addressLine2}</span>
@@ -216,180 +235,208 @@ export function InvitationCard({
             </div>
           </div>
 
-          {/* ================= FRONT SIDE (PERSIAN WARM TAUPE) ================= */}
+          {/* ================= FRONT SIDE (PERSIAN CALLIGRAPHY) ================= */}
           <div
             dir="rtl"
             style={{
               transform: 'rotateY(0deg) translateZ(1px)',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              backgroundColor: theme.persianCardBg,
+              color: theme.persianCardText,
             }}
-            className="backface-hidden absolute inset-0 overflow-hidden bg-[#918983] text-white shadow-[0_18px_45px_rgba(45,38,30,0.32)]"
+            className="backface-hidden absolute inset-0 overflow-hidden shadow-[0_18px_45px_rgba(45,38,30,0.32)]"
           >
-          {/* Soft warm ambient vignette on taupe card */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 44%, rgba(255,248,236,0.12), rgba(74,67,62,0.18) 88%)',
-            }}
-          />
+            {/* Soft warm ambient vignette on front card */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 44%, rgba(255,248,236,0.12), rgba(74,67,62,0.18) 88%)',
+              }}
+            />
 
-          {/* Fine white inset architectural border */}
-          <div
-            style={{
-              inset: `${Math.round(18 * scale)}px`,
-            }}
-            className="pointer-events-none absolute border border-white/40"
-          />
-
-          {/* Top-left luminous Calla Lily (گل شیپوری) */}
-          <img
-            src={callaLilyCutout}
-            alt="گل شیپوری"
-            referrerPolicy="no-referrer"
-            style={{
-              top: `${Math.round(6 * scale)}px`,
-              left: `${Math.round(-40 * scale)}px`,
-              width: `${Math.round(174 * scale)}px`,
-              height: `${Math.round(174 * scale)}px`,
-              transform: 'rotate(-8deg)',
-              filter: 'saturate(0.12) brightness(1.06) contrast(1.04)',
-            }}
-            className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
-          />
-
-          {/* Bottom-right luminous White Orchids */}
-          <img
-            src={orchidCutout}
-            alt="گل ارکیده"
-            referrerPolicy="no-referrer"
-            style={{
-              bottom: `${Math.round(-26 * scale)}px`,
-              right: `${Math.round(-62 * scale)}px`,
-              width: `${Math.round(176 * scale)}px`,
-              height: `${Math.round(176 * scale)}px`,
-              filter: 'saturate(0.12) brightness(1.06) contrast(1.04)',
-            }}
-            className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
-          />
-
-          {/* Persian Calligraphy Content */}
-          <div
-            style={{
-              padding: `${Math.round(36 * scale)}px ${Math.round(28 * scale)}px ${Math.round(30 * scale)}px`,
-            }}
-            className="relative z-30 flex h-full flex-col items-center justify-between text-center"
-          >
-            {/* Top-right Bismillah */}
+            {/* Fine inset architectural border */}
             <div
               style={{
-                fontSize: `${Math.round(12.5 * scale)}px`,
-                paddingRight: `${Math.round(20 * scale)}px`,
+                inset: `${Math.round(18 * scale)}px`,
+                borderColor: `${theme.persianCardText}66`,
               }}
-              className="w-full text-right font-persian-calligraphy tracking-wide text-white/90"
-            >
-              {persianBack.bismillah}
-            </div>
+              className="pointer-events-none absolute border"
+            />
 
-            {/* Couple names + family names */}
-            <div style={{ marginTop: `${Math.round(-8 * scale)}px` }} className="w-full">
-              <div
-                style={{
-                  fontSize: `${Math.round(32 * scale)}px`,
-                  textShadow: '0 2px 14px rgba(236, 206, 140, 0.35)',
-                }}
-                className="font-persian-calligraphy leading-[1.45] text-[#ebd197]"
-              >
-                {persianBack.coupleNames}
-              </div>
-              <div
-                style={{
-                  fontSize: `${Math.round(11 * scale)}px`,
-                  marginTop: `${Math.round(2 * scale)}px`,
-                }}
-                className="font-persian-serif text-white/80"
-              >
-                {persianBack.familyNames}
-              </div>
-            </div>
+            {/* Top-left luminous Calla Lily (گل شیپوری) */}
+            <img
+              src={callaLilyCutout}
+              alt="گل شیپوری"
+              referrerPolicy="no-referrer"
+              style={{
+                top: `${Math.round(6 * scale)}px`,
+                left: `${Math.round(-40 * scale)}px`,
+                width: `${Math.round(174 * scale)}px`,
+                height: `${Math.round(174 * scale)}px`,
+                transform: 'rotate(-8deg)',
+                filter: isDefaultCalla
+                  ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
+                  : undefined,
+              }}
+              className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
+            />
 
-            {/* Poetic Persian couplet */}
+            {/* Bottom-right luminous White Orchids */}
+            <img
+              src={orchidCutout}
+              alt="گل ارکیده"
+              referrerPolicy="no-referrer"
+              style={{
+                bottom: `${Math.round(-26 * scale)}px`,
+                right: `${Math.round(-62 * scale)}px`,
+                width: `${Math.round(176 * scale)}px`,
+                height: `${Math.round(176 * scale)}px`,
+                filter: isDefaultOrchid
+                  ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
+                  : undefined,
+              }}
+              className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
+            />
+
+            {/* Persian Calligraphy Content */}
             <div
               style={{
-                fontSize: `${Math.round(19 * scale)}px`,
-                lineHeight: 1.9,
-                textShadow: '0 1px 10px rgba(0,0,0,0.18)',
+                padding: `${Math.round(36 * scale)}px ${Math.round(28 * scale)}px ${Math.round(30 * scale)}px`,
               }}
-              className="font-persian-calligraphy text-white"
+              className="relative z-30 flex h-full flex-col items-center justify-between text-center"
             >
-              <p>{persianBack.poemLine1}</p>
-              <p>{persianBack.poemLine2}</p>
-            </div>
-
-            {/* Invitation note */}
-            <p
-              style={{ fontSize: `${Math.round(11.5 * scale)}px` }}
-              className="font-persian-serif text-white/90"
-            >
-              {persianBack.invitationNote}
-            </p>
-
-            {/* 3-Column Schedule + Venue */}
-            <div className="w-full">
+              {/* Top-right Bismillah */}
               <div
-                style={{ gap: `${Math.round(12 * scale)}px` }}
-                className="flex items-center justify-center"
+                style={{
+                  fontSize: `${Math.round(12.5 * scale)}px`,
+                  paddingRight: `${Math.round(20 * scale)}px`,
+                  color: theme.persianCardText,
+                }}
+                className="w-full text-right font-persian-calligraphy tracking-wide opacity-90"
               >
-                <span
-                  style={{ fontSize: `${Math.round(13.5 * scale)}px` }}
-                  className="font-persian font-medium text-white/95"
-                >
-                  {persianBack.dayOfWeek}
-                </span>
+                {persianBack.bismillah}
+              </div>
 
+              {/* Couple names + family names */}
+              <div style={{ marginTop: `${Math.round(-8 * scale)}px` }} className="w-full">
                 <div
                   style={{
-                    paddingLeft: `${Math.round(12 * scale)}px`,
-                    paddingRight: `${Math.round(12 * scale)}px`,
+                    fontSize: `${Math.round(32 * scale)}px`,
+                    textShadow: '0 2px 14px rgba(236, 206, 140, 0.35)',
+                    color: theme.persianCardAccent,
                   }}
-                  className="flex flex-col items-center border-x border-white/65 leading-tight"
+                  className="font-persian-calligraphy leading-[1.45]"
+                >
+                  {persianBack.coupleNames}
+                </div>
+                <div
+                  style={{
+                    fontSize: `${Math.round(11 * scale)}px`,
+                    marginTop: `${Math.round(2 * scale)}px`,
+                    color: theme.persianCardText,
+                  }}
+                  className="font-persian-serif opacity-80"
+                >
+                  {persianBack.familyNames}
+                </div>
+              </div>
+
+              {/* Poetic Persian couplet */}
+              <div
+                style={{
+                  fontSize: `${Math.round(19 * scale)}px`,
+                  lineHeight: 1.9,
+                  textShadow: '0 1px 10px rgba(0,0,0,0.18)',
+                  color: theme.persianCardText,
+                }}
+                className="font-persian-calligraphy"
+              >
+                <p>{persianBack.poemLine1}</p>
+                <p>{persianBack.poemLine2}</p>
+              </div>
+
+              {/* Invitation note */}
+              <p
+                style={{
+                  fontSize: `${Math.round(11.5 * scale)}px`,
+                  color: theme.persianCardText,
+                }}
+                className="font-persian-serif opacity-90"
+              >
+                {persianBack.invitationNote}
+              </p>
+
+              {/* 3-Column Schedule + Venue */}
+              <div className="w-full">
+                <div
+                  style={{ gap: `${Math.round(12 * scale)}px` }}
+                  className="flex items-center justify-center"
                 >
                   <span
-                    style={{ fontSize: `${Math.round(22 * scale)}px` }}
-                    className="font-persian font-bold text-[#ecd299] tabular-nums"
+                    style={{
+                      fontSize: `${Math.round(13.5 * scale)}px`,
+                      color: theme.persianCardText,
+                    }}
+                    className="font-persian font-medium opacity-95"
                   >
-                    {persianBack.jalaliDay}
+                    {persianBack.dayOfWeek}
                   </span>
-                  <span
-                    style={{ fontSize: `${Math.round(10 * scale)}px` }}
-                    className="font-persian text-white/90"
+
+                  <div
+                    style={{
+                      paddingLeft: `${Math.round(12 * scale)}px`,
+                      paddingRight: `${Math.round(12 * scale)}px`,
+                      borderColor: `${theme.persianCardText}a6`,
+                    }}
+                    className="flex flex-col items-center border-x leading-tight"
                   >
-                    {persianBack.jalaliMonthYear}
+                    <span
+                      style={{
+                        fontSize: `${Math.round(22 * scale)}px`,
+                        color: theme.persianCardAccent,
+                      }}
+                      className="font-persian font-bold tabular-nums"
+                    >
+                      {persianBack.jalaliDay}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: `${Math.round(10 * scale)}px`,
+                        color: theme.persianCardText,
+                      }}
+                      className="font-persian opacity-90"
+                    >
+                      {persianBack.jalaliMonthYear}
+                    </span>
+                  </div>
+
+                  <span
+                    style={{
+                      fontSize: `${Math.round(13.5 * scale)}px`,
+                      color: theme.persianCardText,
+                    }}
+                    className="font-persian font-medium opacity-95"
+                  >
+                    {persianBack.timeLabel}
                   </span>
                 </div>
 
-                <span
-                  style={{ fontSize: `${Math.round(13.5 * scale)}px` }}
-                  className="font-persian font-medium text-white/95"
+                <div
+                  style={{
+                    marginTop: `${Math.round(12 * scale)}px`,
+                    fontSize: `${Math.round(12.5 * scale)}px`,
+                    color: theme.persianCardText,
+                  }}
+                  className="font-persian font-medium opacity-95"
                 >
-                  {persianBack.timeLabel}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  marginTop: `${Math.round(12 * scale)}px`,
-                  fontSize: `${Math.round(12.5 * scale)}px`,
-                }}
-                className="font-persian font-medium text-white/95"
-              >
-                {persianBack.venueName}
+                  {persianBack.venueName}
+                </div>
               </div>
             </div>
           </div>
-        </div>
         </div>
       </button>
     </div>

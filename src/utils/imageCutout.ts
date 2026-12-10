@@ -123,6 +123,7 @@ export function useTransparentCutout(src: string, threshold = 236): string {
 
   useEffect(() => {
     let active = true;
+    setProcessedSrc(cutoutCache.get(`${src}::${threshold}`) ?? src);
     createTransparentCutout(src, threshold).then((url) => {
       if (active) setProcessedSrc(url);
     });

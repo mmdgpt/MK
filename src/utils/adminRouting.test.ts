@@ -129,17 +129,36 @@ describe('invitationSanitizer', () => {
     assert.equal(payload.stamp.line1.length, 40);
     assert.equal(payload.updatedBy, 'uid_owner_123');
     assert.deepEqual(Object.keys(payload).sort(), [
+      'assets',
       'autoFlipSeconds',
       'detailsModal',
       'englishBack',
       'persianFront',
       'stamp',
+      'theme',
       'title',
       'updatedBy',
     ]);
   });
 
-  it('merges partial remote data onto defaults while preserving local assets', () => {
+  it('sanitizes theme hex colors and rejects unsafe asset URLs', () => {
+    const mutated = structuredClone(WEDDING_CONFIG);
+    mutated.theme.persianCardBg = ' #2E384A ';
+    mutated.theme.modalAccent = 'not-a-color';
+    mutated.assets.bridalLaceBg = 'javascript:alert(1)';
+    mutated.assets.goldenWaxSeal = 'https://example.com/custom-seal.png';
+    mutated.assets.callaLily = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4';
+
+    const payload = sanitizeInvitationForFirestore(mutated, 'uid_owner_123');
+
+    assert.equal(payload.theme.persianCardBg, '#2e384a');
+    assert.equal(payload.theme.modalAccent, WEDDING_CONFIG.theme.modalAccent);
+    assert.equal(payload.assets.bridalLaceBg, WEDDING_CONFIG.assets.bridalLaceBg);
+    assert.equal(payload.assets.goldenWaxSeal, 'https://example.com/custom-seal.png');
+    assert.equal(payload.assets.callaLily, 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4');
+  });
+
+  it('merges partial remote data onto defaults including custom theme and assets', () => {
     const merged = mergeInvitationWithDefaults({
       title: 'جشن عروسی سارا و آرش',
       autoFlipSeconds: 8,
@@ -150,6 +169,14 @@ describe('invitationSanitizer', () => {
       stamp: {
         line1: 'forever',
       },
+      theme: {
+        persianCardBg: '#3f574b',
+        modalAccent: 'invalid',
+      },
+      assets: {
+        goldenWaxSeal: 'https://example.com/seal.png',
+        parchmentMarble: 'ftp://unsupported.example/tex.jpg',
+      },
     });
 
     assert.equal(merged.title, 'جشن عروسی سارا و آرش');
@@ -159,6 +186,9 @@ describe('invitationSanitizer', () => {
     assert.equal(merged.persianBack.bismillah, WEDDING_CONFIG.persianBack.bismillah);
     assert.equal(merged.stamp.line1, 'forever');
     assert.equal(merged.stamp.line2, WEDDING_CONFIG.stamp.line2);
-    assert.deepEqual(merged.assets, WEDDING_CONFIG.assets);
+    assert.equal(merged.theme.persianCardBg, '#3f574b');
+    assert.equal(merged.theme.modalAccent, WEDDING_CONFIG.theme.modalAccent);
+    assert.equal(merged.assets.goldenWaxSeal, 'https://example.com/seal.png');
+    assert.equal(merged.assets.parchmentMarble, WEDDING_CONFIG.assets.parchmentMarble);
   });
 });
