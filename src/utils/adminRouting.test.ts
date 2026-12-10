@@ -141,13 +141,15 @@ describe('invitationSanitizer', () => {
     ]);
   });
 
-  it('sanitizes theme hex colors and rejects unsafe asset URLs', () => {
+  it('sanitizes theme hex colors, optional empty card backgrounds, and rejects unsafe asset URLs', () => {
     const mutated = structuredClone(WEDDING_CONFIG);
     mutated.theme.persianCardBg = ' #2E384A ';
     mutated.theme.modalAccent = 'not-a-color';
     mutated.assets.bridalLaceBg = 'javascript:alert(1)';
     mutated.assets.goldenWaxSeal = 'https://example.com/custom-seal.png';
     mutated.assets.callaLily = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4';
+    mutated.assets.persianCardBgImage = '';
+    mutated.assets.englishCardBgImage = 'https://example.com/back-card.jpg';
 
     const payload = sanitizeInvitationForFirestore(mutated, 'uid_owner_123');
 
@@ -156,9 +158,12 @@ describe('invitationSanitizer', () => {
     assert.equal(payload.assets.bridalLaceBg, WEDDING_CONFIG.assets.bridalLaceBg);
     assert.equal(payload.assets.goldenWaxSeal, 'https://example.com/custom-seal.png');
     assert.equal(payload.assets.callaLily, 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4');
+    assert.equal(payload.assets.persianCardBgImage, '');
+    assert.equal(payload.assets.englishCardBgImage, 'https://example.com/back-card.jpg');
+    assert.equal(Object.keys(payload.assets).length, 8);
   });
 
-  it('merges partial remote data onto defaults including custom theme and assets', () => {
+  it('merges partial remote data onto defaults including custom theme and new default card backgrounds', () => {
     const merged = mergeInvitationWithDefaults({
       title: 'جشن عروسی سارا و آرش',
       autoFlipSeconds: 8,
@@ -190,5 +195,7 @@ describe('invitationSanitizer', () => {
     assert.equal(merged.theme.modalAccent, WEDDING_CONFIG.theme.modalAccent);
     assert.equal(merged.assets.goldenWaxSeal, 'https://example.com/seal.png');
     assert.equal(merged.assets.parchmentMarble, WEDDING_CONFIG.assets.parchmentMarble);
+    assert.equal(merged.assets.persianCardBgImage, WEDDING_CONFIG.assets.persianCardBgImage);
+    assert.equal(merged.assets.englishCardBgImage, WEDDING_CONFIG.assets.englishCardBgImage);
   });
 });

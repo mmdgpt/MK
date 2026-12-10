@@ -1,5 +1,14 @@
 import { useRef, useState } from 'react';
-import { Check, Image as ImageIcon, Link2, Loader2, Palette, RotateCcw, Upload } from 'lucide-react';
+import {
+  Check,
+  EyeOff,
+  Image as ImageIcon,
+  Link2,
+  Loader2,
+  Palette,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
 import { THEME_PRESETS, WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import { sanitizeHexColor } from '../utils/invitationSanitizer';
@@ -24,9 +33,9 @@ interface ColorFieldSpec {
 const COLOR_GROUPS: { title: string; subtitle: string; fields: ColorFieldSpec[] }[] = [
   {
     title: 'رنگ‌های روی فارسی کارت',
-    subtitle: 'پس‌زمینه، متن خوشنویسی و رنگ طلایی نام عروس و داماد',
+    subtitle: 'رنگ زمینه (در حالت بدون تصویر)، متن خوشنویسی و رنگ طلایی نام عروس و داماد',
     fields: [
-      { key: 'persianCardBg', label: 'پس‌زمینه روی فارسی کارت' },
+      { key: 'persianCardBg', label: 'رنگ زمینه روی فارسی کارت' },
       { key: 'persianCardText', label: 'رنگ متن و حاشیه روی فارسی' },
       { key: 'persianCardAccent', label: 'رنگ نام عروس و داماد و روز' },
     ],
@@ -35,7 +44,7 @@ const COLOR_GROUPS: { title: string; subtitle: string; fields: ColorFieldSpec[] 
     title: 'رنگ‌های پشت انگلیسی و تمبر پاکت',
     subtitle: 'کارت انگلیسی، نوار تاریخ عمودی و جزئیات تمبر',
     fields: [
-      { key: 'englishCardBg', label: 'پس‌زمینه پشت انگلیسی' },
+      { key: 'englishCardBg', label: 'رنگ زمینه پشت انگلیسی' },
       { key: 'englishCardText', label: 'رنگ متن و کادر انگلیسی' },
       { key: 'englishCardAccent', label: 'رنگ نام‌های انگلیسی' },
       { key: 'englishRibbonBg', label: 'پس‌زمینه نوار عمودی تاریخ' },
@@ -64,14 +73,36 @@ interface AssetFieldSpec {
   maxDimension: number;
   preserveTransparency: boolean;
   fit: 'cover' | 'contain';
+  allowClear?: boolean;
+  clearLabel?: string;
 }
 
 const ASSET_FIELDS: AssetFieldSpec[] = [
   {
+    key: 'persianCardBgImage',
+    label: 'تصویر پس‌زمینه روی فارسی کارت',
+    description: 'تصویر کامل پشت متن‌های فارسی کارت (در صورت حذف، رنگ ساده روی کارت نمایش داده می‌شود)',
+    maxDimension: 720,
+    preserveTransparency: false,
+    fit: 'cover',
+    allowClear: true,
+    clearLabel: 'حذف (رنگ ساده)',
+  },
+  {
+    key: 'englishCardBgImage',
+    label: 'تصویر پس‌زمینه پشت انگلیسی کارت',
+    description: 'تصویر کامل پشت متن‌های انگلیسی کارت (در صورت حذف، رنگ ساده نمایش داده می‌شود)',
+    maxDimension: 720,
+    preserveTransparency: false,
+    fit: 'cover',
+    allowClear: true,
+    clearLabel: 'حذف (رنگ ساده)',
+  },
+  {
     key: 'bridalLaceBg',
     label: 'تصویر پس‌زمینه کل صفحه',
     description: 'تصویر زمینه پشت پاکت و کارت (تور عروس)',
-    maxDimension: 720,
+    maxDimension: 680,
     preserveTransparency: false,
     fit: 'cover',
   },
@@ -79,7 +110,7 @@ const ASSET_FIELDS: AssetFieldSpec[] = [
     key: 'parchmentMarble',
     label: 'بافت بیرونی پاکت',
     description: 'کاغذ رویی، پشت و لبه‌های تاشده پاکت دعوت',
-    maxDimension: 720,
+    maxDimension: 680,
     preserveTransparency: false,
     fit: 'cover',
   },
@@ -87,25 +118,29 @@ const ASSET_FIELDS: AssetFieldSpec[] = [
     key: 'champagneLining',
     label: 'آستر داخلی پاکت',
     description: 'بافت ساتن داخلی که هنگام باز شدن درب پاکت دیده می‌شود',
-    maxDimension: 720,
+    maxDimension: 680,
     preserveTransparency: false,
     fit: 'cover',
   },
   {
     key: 'callaLily',
     label: 'گل بالای کارت (سمت چپ)',
-    description: 'گل تزئینی بالای هر دو روی کارت (ترجیحاً پس‌زمینه سفید یا شفاف)',
+    description: 'گل تزئینی بالای هر دو روی کارت (قابل حذف یا جایگزینی)',
     maxDimension: 420,
     preserveTransparency: true,
     fit: 'contain',
+    allowClear: true,
+    clearLabel: 'مخفی کردن گل',
   },
   {
     key: 'whiteOrchid',
     label: 'گل پایین کارت (سمت راست)',
-    description: 'گل تزئینی پایین هر دو روی کارت (ترجیحاً پس‌زمینه سفید یا شفاف)',
+    description: 'گل تزئینی پایین هر دو روی کارت (قابل حذف یا جایگزینی)',
     maxDimension: 420,
     preserveTransparency: true,
     fit: 'contain',
+    allowClear: true,
+    clearLabel: 'مخفی کردن گل',
   },
   {
     key: 'goldenWaxSeal',
@@ -129,8 +164,6 @@ function ColorPickerRow({
   onChange: (next: string) => void;
 }) {
   const [hexDraft, setHexDraft] = useState(value);
-
-  // Sync hex text input when preset or reset updates external value
   const displayHex = hexDraft.toLowerCase() === value.toLowerCase() ? hexDraft : value;
   const isCustom = value.toLowerCase() !== defaultValue.toLowerCase();
 
@@ -203,6 +236,7 @@ function AssetEditorCard({
   const [error, setError] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState('');
 
+  const isEmpty = !value;
   const isDataUrl = value.startsWith('data:image/');
   const isCustom = value !== defaultValue;
   const approxKb = isDataUrl ? Math.max(1, Math.round((value.length * 0.75) / 1024)) : null;
@@ -214,7 +248,7 @@ function AssetEditorCard({
     try {
       const dataUrl = await compressImageFileToDataUrl(file, {
         maxDimension: spec.maxDimension,
-        maxChars: 120_000,
+        maxChars: 95_000,
         preserveTransparency: spec.preserveTransparency,
       });
       onChange(dataUrl);
@@ -250,13 +284,20 @@ function AssetEditorCard({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {/* Live Thumbnail Preview */}
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-[#dfd8ce] bg-[#f1ede6]">
-          <img
-            src={value}
-            alt={spec.label}
-            referrerPolicy="no-referrer"
-            className={`h-full w-full ${spec.fit === 'cover' ? 'object-cover' : 'object-contain p-1.5'}`}
-          />
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#dfd8ce] bg-[#f1ede6]">
+          {isEmpty ? (
+            <div className="flex flex-col items-center gap-1 text-center text-[10.5px] text-[#8d847a]">
+              <EyeOff className="h-4 w-4" />
+              <span>بدون تصویر</span>
+            </div>
+          ) : (
+            <img
+              src={value}
+              alt={spec.label}
+              referrerPolicy="no-referrer"
+              className={`h-full w-full ${spec.fit === 'cover' ? 'object-cover' : 'object-contain p-1.5'}`}
+            />
+          )}
         </div>
 
         <div className="min-w-0 flex-1 space-y-2.5">
@@ -265,19 +306,34 @@ function AssetEditorCard({
               <h3 className="text-[14px] font-bold text-[#2f2a25]">{spec.label}</h3>
               <p className="mt-0.5 text-[12px] text-[#7a7269]">{spec.description}</p>
             </div>
-            {isCustom && (
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  onChange(defaultValue);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#dfd8ce] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#6b6258] transition-colors hover:bg-[#f4f1ec]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>پیش‌فرض</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {spec.allowClear && !isEmpty && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    onChange('');
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#e6d5d5] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#8c4a4a] transition-colors hover:bg-[#fdf5f5]"
+                >
+                  <EyeOff className="h-3 w-3" />
+                  <span>{spec.clearLabel ?? 'حذف تصویر'}</span>
+                </button>
+              )}
+              {isCustom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    onChange(defaultValue);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#dfd8ce] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#6b6258] transition-colors hover:bg-[#f4f1ec]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>پیش‌فرض</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Upload Button + Uploaded File Info */}
@@ -309,7 +365,7 @@ function AssetEditorCard({
                 <span>تصویر سفارشی ({approxKb} کیلوبایت)</span>
               </span>
             )}
-            {!isDataUrl && isCustom && (
+            {!isDataUrl && !isEmpty && isCustom && (
               <span
                 dir="ltr"
                 className="max-w-[220px] truncate rounded-md bg-[#f1ede6] px-2.5 py-1 font-mono text-[11px] text-[#5e564d]"
@@ -375,7 +431,45 @@ export function AdminAppearanceTab({
 
   return (
     <div className="space-y-5" data-testid="admin-appearance-tab">
-      {/* 1. Curated Color Presets */}
+      {/* 1. All 8 Images Manager (Front & Back Card Backgrounds First) */}
+      <section className="rounded-xl border border-[#e5dfd6] bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-4.5 w-4.5 text-[#9a7b3e]" />
+            <div>
+              <h2 className="text-[15.5px] font-bold text-[#2b2622]">
+                تصاویر پس‌زمینه پشت و روی کارت و کل دعوت‌نامه
+              </h2>
+              <p className="text-[12px] text-[#7c746b]">
+                می‌توانید تصویر پس‌زمینه روی فارسی و پشت انگلیسی کارت و سایر تصاویر را از دستگاه آپلود کنید یا لینک بدهید.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onResetAssets}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dfd8ce] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#5c544b] transition-colors hover:bg-[#f5f2ec]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>همه تصاویر پیش‌فرض</span>
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-3.5">
+          {ASSET_FIELDS.map((spec) => (
+            <AssetEditorCard
+              key={spec.key}
+              spec={spec}
+              value={draft.assets[spec.key]}
+              defaultValue={WEDDING_CONFIG.assets[spec.key]}
+              onChange={(next) => onUpdateAsset(spec.key, next)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* 2. Curated Color Presets */}
       <section className="rounded-xl border border-[#e5dfd6] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -383,7 +477,7 @@ export function AdminAppearanceTab({
             <div>
               <h2 className="text-[15.5px] font-bold text-[#2b2622]">پالت‌های رنگی آماده</h2>
               <p className="text-[12px] text-[#7c746b]">
-                با یک کلیک تم کامل کارت و صفحه را تغییر دهید یا پایین‌تر هر رنگ را جداگانه تنظیم کنید.
+                با یک کلیک تم کامل رنگ‌ها را تغییر دهید یا پایین‌تر هر رنگ را جداگانه تنظیم کنید.
               </p>
             </div>
           </div>
@@ -433,7 +527,7 @@ export function AdminAppearanceTab({
         </div>
       </section>
 
-      {/* 2. Fine-Grained Color Groups */}
+      {/* 3. Fine-Grained Color Groups */}
       {COLOR_GROUPS.map((group) => (
         <section
           key={group.title}
@@ -454,44 +548,6 @@ export function AdminAppearanceTab({
           </div>
         </section>
       ))}
-
-      {/* 3. All 6 Images Manager */}
-      <section className="rounded-xl border border-[#e5dfd6] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="h-4.5 w-4.5 text-[#9a7b3e]" />
-            <div>
-              <h2 className="text-[15.5px] font-bold text-[#2b2622]">
-                تغییر تمامی تصاویر دعوت‌نامه
-              </h2>
-              <p className="text-[12px] text-[#7c746b]">
-                تصاویر آپلودشده به‌طور خودکار فشرده‌سازی می‌شوند. پس از ویرایش، دکمه «ذخیره تغییرات» را بزنید.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onResetAssets}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dfd8ce] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#5c544b] transition-colors hover:bg-[#f5f2ec]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>همه تصاویر پیش‌فرض</span>
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-3.5">
-          {ASSET_FIELDS.map((spec) => (
-            <AssetEditorCard
-              key={spec.key}
-              spec={spec}
-              value={draft.assets[spec.key]}
-              defaultValue={WEDDING_CONFIG.assets[spec.key]}
-              onChange={(next) => onUpdateAsset(spec.key, next)}
-            />
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

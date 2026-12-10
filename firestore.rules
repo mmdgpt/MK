@@ -85,7 +85,7 @@ service cloud.firestore {
         data.stamp is map &&
         data.stamp.size() == 3 &&
         (!('theme' in data) || (data.theme is map && data.theme.size() == 15)) &&
-        (!('assets' in data) || (data.assets is map && data.assets.size() == 6)) &&
+        (!('assets' in data) || (data.assets is map && data.assets.size() == 8)) &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedBy == request.auth.uid &&
         data.updatedAt is timestamp;

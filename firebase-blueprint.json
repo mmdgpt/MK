@@ -29,7 +29,7 @@
         },
         "assets": {
           "type": "object",
-          "description": "6 customizable image URLs or compressed data URLs for backdrop, envelope textures, florals, and wax seal."
+          "description": "8 customizable image URLs or compressed data URLs for backdrop, envelope textures, florals, wax seal, and front/back card backgrounds."
         },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }

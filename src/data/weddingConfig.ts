@@ -72,6 +72,8 @@ export interface WeddingEventConfig {
     callaLily: string;
     whiteOrchid: string;
     goldenWaxSeal: string;
+    persianCardBgImage: string;
+    englishCardBgImage: string;
   };
 }
 
@@ -127,13 +129,13 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
   autoFlipSeconds: 5,
   theme: {
     stageBg: '#dedddc',
-    persianCardBg: '#918983',
+    persianCardBg: '#55191d',
     persianCardText: '#ffffff',
     persianCardAccent: '#ebd197',
-    englishCardBg: '#f5f3f0',
-    englishCardText: '#7a746c',
+    englishCardBg: '#f4efe6',
+    englishCardText: '#6f5c54',
     englishCardAccent: '#ab8c4a',
-    englishRibbonBg: '#ece8e1',
+    englishRibbonBg: '#ece4d7',
     modalBg: '#ffffff',
     modalText: '#383431',
     modalAccent: '#8cb68d',
@@ -149,6 +151,8 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     callaLily: '/src/assets/images/calla_lily_watercolor_1796879307062.jpg',
     whiteOrchid: '/src/assets/images/white_orchid_watercolor_1796879309414.jpg',
     goldenWaxSeal: '/src/assets/images/golden_wax_seal_1796879309581.jpg',
+    persianCardBgImage: '/assets/aistudio/Gemini_Generated_Image_83t12c83t12c83t1_fac634bd.jpeg',
+    englishCardBgImage: '/assets/aistudio/Gemini_Generated_Image_odqahqodqahqodqa_60c5bf2b.jpeg',
   },
 };
 

@@ -13,7 +13,7 @@ export interface FirestoreInvitationPayload {
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-const MAX_ASSET_URL_LENGTH = 150_000;
+const MAX_ASSET_URL_LENGTH = 115_000;
 
 function clampString(val: unknown, fallback: string, minLen: number, maxLen: number): string {
   const str = typeof val === 'string' ? val.trim() : '';
@@ -37,10 +37,12 @@ export function sanitizeHexColor(val: unknown, fallback: string): string {
   return fallback;
 }
 
-export function sanitizeAssetUrl(val: unknown, fallback: string): string {
+export function sanitizeAssetUrl(val: unknown, fallback: string, allowEmpty = false): string {
+  if (val === undefined || val === null) return fallback;
   if (typeof val !== 'string') return fallback;
   const trimmed = val.trim();
-  if (!trimmed || trimmed.length > MAX_ASSET_URL_LENGTH) return fallback;
+  if (!trimmed) return allowEmpty ? '' : fallback;
+  if (trimmed.length > MAX_ASSET_URL_LENGTH) return fallback;
   if (
     trimmed.startsWith('/') ||
     trimmed.startsWith('https://') ||
@@ -160,9 +162,19 @@ export function sanitizeInvitationForFirestore(
       bridalLaceBg: sanitizeAssetUrl(as.bridalLaceBg, def.assets.bridalLaceBg),
       parchmentMarble: sanitizeAssetUrl(as.parchmentMarble, def.assets.parchmentMarble),
       champagneLining: sanitizeAssetUrl(as.champagneLining, def.assets.champagneLining),
-      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily),
-      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid),
+      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily, true),
+      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid, true),
       goldenWaxSeal: sanitizeAssetUrl(as.goldenWaxSeal, def.assets.goldenWaxSeal),
+      persianCardBgImage: sanitizeAssetUrl(
+        as.persianCardBgImage,
+        def.assets.persianCardBgImage,
+        true
+      ),
+      englishCardBgImage: sanitizeAssetUrl(
+        as.englishCardBgImage,
+        def.assets.englishCardBgImage,
+        true
+      ),
     },
     updatedBy: uid.slice(0, 128),
   };
@@ -252,9 +264,19 @@ export function mergeInvitationWithDefaults(
       bridalLaceBg: sanitizeAssetUrl(as.bridalLaceBg, def.assets.bridalLaceBg),
       parchmentMarble: sanitizeAssetUrl(as.parchmentMarble, def.assets.parchmentMarble),
       champagneLining: sanitizeAssetUrl(as.champagneLining, def.assets.champagneLining),
-      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily),
-      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid),
+      callaLily: sanitizeAssetUrl(as.callaLily, def.assets.callaLily, true),
+      whiteOrchid: sanitizeAssetUrl(as.whiteOrchid, def.assets.whiteOrchid, true),
       goldenWaxSeal: sanitizeAssetUrl(as.goldenWaxSeal, def.assets.goldenWaxSeal),
+      persianCardBgImage: sanitizeAssetUrl(
+        as.persianCardBgImage,
+        def.assets.persianCardBgImage,
+        true
+      ),
+      englishCardBgImage: sanitizeAssetUrl(
+        as.englishCardBgImage,
+        def.assets.englishCardBgImage,
+        true
+      ),
     },
   };
 }

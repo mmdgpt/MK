@@ -1,13 +1,22 @@
+export interface ImageCompressOptions {
+  maxDimension?: number;
+  maxChars?: number;
+  preserveTransparency?: boolean;
+}
+
 /**
- * Compresses an uploaded image File into a compact data URL suitable for Firestore storage
- * (safely keeping each asset well under ~105KB so all 6 assets combined fit comfortably
- * inside Firestore's 1MB document limit).
+ * Compresses a user-selected image File into a lightweight data URL
+ * sized safely for Firestore document persistence (< 1MB total document cap).
  */
 export async function compressImageFileToDataUrl(
   file: File,
-  options: { maxDimension: number; maxChars?: number; preserveTransparency?: boolean }
+  options: ImageCompressOptions = {}
 ): Promise<string> {
-  const maxChars = options.maxChars ?? 130_000;
+  const { maxDimension = 680, maxChars = 95_000, preserveTransparency = false } = options;
+
+  if (!file.type.startsWith('image/')) {
+    throw new Error('لطفاً یک فایل تصویری معتبر (JPG، PNG یا WebP) انتخاب کنید.');
+  }
 
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -18,60 +27,54 @@ export async function compressImageFileToDataUrl(
       el.src = objectUrl;
     });
 
-    let targetW = img.naturalWidth || img.width;
-    let targetH = img.naturalHeight || img.height;
-    const maxDim = options.maxDimension;
-    if (targetW > maxDim || targetH > maxDim) {
-      const ratio = Math.min(maxDim / targetW, maxDim / targetH);
-      targetW = Math.max(1, Math.round(targetW * ratio));
-      targetH = Math.max(1, Math.round(targetH * ratio));
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('ابعاد تصویر معتبر نیست.');
     }
 
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('مرورگر از پردازش تصویر پشتیبانی نمی‌کند.');
-    }
+    const useWebp =
+      preserveTransparency && (file.type === 'image/png' || file.type === 'image/webp');
+    const mime = useWebp ? 'image/webp' : 'image/jpeg';
 
-    const encode = (w: number, h: number, mime: string, quality?: number): string => {
+    let currentMax = maxDimension;
+    let bestDataUrl = '';
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const scale = Math.min(1, currentMax / Math.max(srcW, srcH));
+      const w = Math.max(1, Math.round(srcW * scale));
+      const h = Math.max(1, Math.round(srcH * scale));
+
+      const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      ctx.clearRect(0, 0, w, h);
-      if (mime === 'image/jpeg') {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('مرورگر امکان پردازش تصویر را ندارد.');
+      }
+
+      if (!useWebp) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, w, h);
       }
       ctx.drawImage(img, 0, 0, w, h);
-      return canvas.toDataURL(mime, quality);
-    };
 
-    const isPngLike =
-      options.preserveTransparency && (file.type === 'image/png' || file.type === 'image/webp');
-
-    // Try WebP first (supports transparency AND tiny file size in all modern browsers)
-    const preferredMime = isPngLike ? 'image/webp' : 'image/jpeg';
-    const qualities = [0.84, 0.72, 0.6, 0.48];
-    let scale = 1;
-
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const w = Math.max(64, Math.round(targetW * scale));
-      const h = Math.max(64, Math.round(targetH * scale));
-      for (const q of qualities) {
-        const dataUrl = encode(w, h, preferredMime, q);
-        if (dataUrl.length <= maxChars) {
-          return dataUrl;
+      for (const quality of [0.84, 0.72, 0.6, 0.48]) {
+        const candidate = canvas.toDataURL(mime, quality);
+        bestDataUrl = candidate;
+        if (candidate.length <= maxChars) {
+          return candidate;
         }
       }
-      scale *= 0.72;
+
+      currentMax = Math.round(currentMax * 0.72);
     }
 
-    // Final guaranteed compact JPEG fallback
-    return encode(
-      Math.max(64, Math.round(targetW * 0.45)),
-      Math.max(64, Math.round(targetH * 0.45)),
-      'image/jpeg',
-      0.5
-    );
+    if (bestDataUrl.length <= maxChars * 1.15) {
+      return bestDataUrl;
+    }
+
+    throw new Error('حجم تصویر بیش از حد مجاز است. لطفاً تصویر سبک‌تری انتخاب کنید.');
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

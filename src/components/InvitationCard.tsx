@@ -24,10 +24,16 @@ export function InvitationCard({
   onFlip,
 }: InvitationCardProps) {
   const { englishFront, persianBack, assets, theme } = config;
-  const callaLilyCutout = useTransparentCutout(assets.callaLily, 238);
-  const orchidCutout = useTransparentCutout(assets.whiteOrchid, 238);
+  const callaLilyCutout = useTransparentCutout(assets.callaLily || '', 238);
+  const orchidCutout = useTransparentCutout(assets.whiteOrchid || '', 238);
   const isDefaultCalla = assets.callaLily === WEDDING_CONFIG.assets.callaLily;
   const isDefaultOrchid = assets.whiteOrchid === WEDDING_CONFIG.assets.whiteOrchid;
+  const hasPersianBgImage = Boolean(assets.persianCardBgImage);
+  const hasEnglishBgImage = Boolean(assets.englishCardBgImage);
+  const isDefaultEnglishBg = assets.englishCardBgImage === WEDDING_CONFIG.assets.englishCardBgImage;
+  const showCallaOnEnglish = Boolean(assets.callaLily) && (!isDefaultEnglishBg || !isDefaultCalla);
+  const showOrchidOnEnglish =
+    Boolean(assets.whiteOrchid) && (!isDefaultEnglishBg || !isDefaultOrchid);
 
   // Proportional font scale factor relative to reference 320px baseline width
   const scale = width / 320;
@@ -73,15 +79,27 @@ export function InvitationCard({
             }}
             className="backface-hidden absolute inset-0 overflow-hidden shadow-[0_18px_45px_rgba(45,38,30,0.28)]"
           >
-            {/* Subtle paper fiber grain sheen */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-45"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 22% 18%, rgba(255,255,255,0.85), transparent 55%), radial-gradient(circle at 80% 82%, rgba(214,205,193,0.45), transparent 55%)',
-              }}
-            />
+            {/* Customizable Back (English) Card Background Image */}
+            {hasEnglishBgImage ? (
+              <img
+                src={assets.englishCardBgImage}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                data-testid="english-card-bg-image"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              /* Subtle paper fiber grain sheen when using solid color */
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-45"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle at 22% 18%, rgba(255,255,255,0.85), transparent 55%), radial-gradient(circle at 80% 82%, rgba(214,205,193,0.45), transparent 55%)',
+                }}
+              />
+            )}
 
             {/* Top-right soft arched vertical date ribbon */}
             <div
@@ -130,43 +148,48 @@ export function InvitationCard({
               />
             </div>
 
-            {/* Top-left Watercolor Calla Lily (گل شیپوری) */}
-            <img
-              src={callaLilyCutout}
-              alt="گل شیپوری آبرنگی"
-              referrerPolicy="no-referrer"
-              style={{
-                top: `${Math.round(8 * scale)}px`,
-                left: `${Math.round(-36 * scale)}px`,
-                width: `${Math.round(182 * scale)}px`,
-                height: `${Math.round(182 * scale)}px`,
-                transform: 'rotate(-8deg)',
-                filter: isDefaultCalla ? 'saturate(0.18) contrast(1.06)' : undefined,
-              }}
-              className="pointer-events-none absolute z-20 object-contain"
-            />
+            {/* Top-left Watercolor Calla Lily (optional; hidden when default botanical English bg is active unless customized) */}
+            {showCallaOnEnglish && (
+              <img
+                src={callaLilyCutout}
+                alt="گل شیپوری آبرنگی"
+                referrerPolicy="no-referrer"
+                style={{
+                  top: `${Math.round(8 * scale)}px`,
+                  left: `${Math.round(-36 * scale)}px`,
+                  width: `${Math.round(182 * scale)}px`,
+                  height: `${Math.round(182 * scale)}px`,
+                  transform: 'rotate(-8deg)',
+                  filter: isDefaultCalla ? 'saturate(0.18) contrast(1.06)' : undefined,
+                }}
+                className="pointer-events-none absolute z-20 object-contain"
+              />
+            )}
 
-            {/* Bottom-right Watercolor White Orchids */}
-            <img
-              src={orchidCutout}
-              alt="گل ارکیده سفید آبرنگی"
-              referrerPolicy="no-referrer"
-              style={{
-                bottom: `${Math.round(-22 * scale)}px`,
-                right: `${Math.round(-52 * scale)}px`,
-                width: `${Math.round(196 * scale)}px`,
-                height: `${Math.round(196 * scale)}px`,
-                filter: isDefaultOrchid ? 'saturate(0.16) contrast(1.05)' : undefined,
-              }}
-              className="pointer-events-none absolute z-20 object-contain"
-            />
+            {/* Bottom-right Watercolor White Orchids (optional; hidden when default botanical English bg is active unless customized) */}
+            {showOrchidOnEnglish && (
+              <img
+                src={orchidCutout}
+                alt="گل ارکیده سفید آبرنگی"
+                referrerPolicy="no-referrer"
+                style={{
+                  bottom: `${Math.round(-22 * scale)}px`,
+                  right: `${Math.round(-52 * scale)}px`,
+                  width: `${Math.round(196 * scale)}px`,
+                  height: `${Math.round(196 * scale)}px`,
+                  filter: isDefaultOrchid ? 'saturate(0.16) contrast(1.05)' : undefined,
+                }}
+                className="pointer-events-none absolute z-20 object-contain"
+              />
+            )}
 
             {/* Center English Typography */}
             <div
               style={{
                 paddingTop: `${Math.round(162 * scale)}px`,
-                paddingLeft: `${Math.round(34 * scale)}px`,
+                paddingLeft: `${Math.round((isDefaultEnglishBg ? 44 : 34) * scale)}px`,
                 paddingRight: `${Math.round(34 * scale)}px`,
+                textShadow: hasEnglishBgImage ? '0 1px 10px rgba(246,242,235,0.88)' : undefined,
               }}
               className="relative z-10 flex h-full flex-col justify-between"
             >
@@ -176,7 +199,7 @@ export function InvitationCard({
                     fontSize: `${Math.round(12.5 * scale)}px`,
                     color: theme.englishCardText,
                   }}
-                  className="font-editorial-serif font-medium tracking-[0.02em] opacity-90"
+                  className="font-editorial-serif font-medium tracking-[0.02em] opacity-95"
                 >
                   {englishFront.kicker}
                 </p>
@@ -210,7 +233,7 @@ export function InvitationCard({
                   style={{
                     height: `${Math.round(38 * scale)}px`,
                     fontSize: `${Math.round(13.5 * scale)}px`,
-                    paddingRight: `${Math.round(34 * scale)}px`,
+                    paddingRight: `${Math.round((isDefaultEnglishBg ? 0 : 34) * scale)}px`,
                     fontVariantNumeric: 'lining-nums',
                     color: theme.englishCardText,
                   }}
@@ -226,7 +249,7 @@ export function InvitationCard({
                     fontVariantNumeric: 'lining-nums',
                     color: theme.englishCardText,
                   }}
-                  className="flex flex-col justify-center font-editorial-serif font-medium leading-[1.45] opacity-90"
+                  className="flex flex-col justify-center font-editorial-serif font-medium leading-[1.45] opacity-95"
                 >
                   <span>{englishFront.addressLine1}</span>
                   <span>{englishFront.addressLine2}</span>
@@ -247,59 +270,77 @@ export function InvitationCard({
             }}
             className="backface-hidden absolute inset-0 overflow-hidden shadow-[0_18px_45px_rgba(45,38,30,0.32)]"
           >
-            {/* Soft warm ambient vignette on front card */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(circle at 50% 44%, rgba(255,248,236,0.12), rgba(74,67,62,0.18) 88%)',
-              }}
-            />
+            {/* Customizable Front (Persian) Card Background Image */}
+            {hasPersianBgImage ? (
+              <img
+                src={assets.persianCardBgImage}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                data-testid="persian-card-bg-image"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              <>
+                {/* Soft warm ambient vignette on solid-color front card */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 50% 44%, rgba(255,248,236,0.12), rgba(74,67,62,0.18) 88%)',
+                  }}
+                />
 
-            {/* Fine inset architectural border */}
-            <div
-              style={{
-                inset: `${Math.round(18 * scale)}px`,
-                borderColor: `${theme.persianCardText}66`,
-              }}
-              className="pointer-events-none absolute border"
-            />
+                {/* Fine inset architectural border */}
+                <div
+                  style={{
+                    inset: `${Math.round(18 * scale)}px`,
+                    borderColor: `${theme.persianCardText}66`,
+                  }}
+                  className="pointer-events-none absolute border"
+                />
+              </>
+            )}
 
-            {/* Top-left luminous Calla Lily (گل شیپوری) */}
-            <img
-              src={callaLilyCutout}
-              alt="گل شیپوری"
-              referrerPolicy="no-referrer"
-              style={{
-                top: `${Math.round(6 * scale)}px`,
-                left: `${Math.round(-40 * scale)}px`,
-                width: `${Math.round(174 * scale)}px`,
-                height: `${Math.round(174 * scale)}px`,
-                transform: 'rotate(-8deg)',
-                filter: isDefaultCalla
-                  ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
-                  : undefined,
-              }}
-              className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
-            />
+            {/* Top-left luminous Calla Lily (optional) */}
+            {assets.callaLily && (
+              <img
+                src={callaLilyCutout}
+                alt="گل شیپوری"
+                referrerPolicy="no-referrer"
+                style={{
+                  top: `${Math.round(6 * scale)}px`,
+                  left: `${Math.round(-40 * scale)}px`,
+                  width: `${Math.round(174 * scale)}px`,
+                  height: `${Math.round(174 * scale)}px`,
+                  transform: 'rotate(-8deg)',
+                  filter: isDefaultCalla
+                    ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
+                    : undefined,
+                }}
+                className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
+              />
+            )}
 
-            {/* Bottom-right luminous White Orchids */}
-            <img
-              src={orchidCutout}
-              alt="گل ارکیده"
-              referrerPolicy="no-referrer"
-              style={{
-                bottom: `${Math.round(-26 * scale)}px`,
-                right: `${Math.round(-62 * scale)}px`,
-                width: `${Math.round(176 * scale)}px`,
-                height: `${Math.round(176 * scale)}px`,
-                filter: isDefaultOrchid
-                  ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
-                  : undefined,
-              }}
-              className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
-            />
+            {/* Bottom-right luminous White Orchids (optional) */}
+            {assets.whiteOrchid && (
+              <img
+                src={orchidCutout}
+                alt="گل ارکیده"
+                referrerPolicy="no-referrer"
+                style={{
+                  bottom: `${Math.round(-26 * scale)}px`,
+                  right: `${Math.round(-62 * scale)}px`,
+                  width: `${Math.round(176 * scale)}px`,
+                  height: `${Math.round(176 * scale)}px`,
+                  filter: isDefaultOrchid
+                    ? 'saturate(0.12) brightness(1.06) contrast(1.04)'
+                    : undefined,
+                }}
+                className="pointer-events-none absolute z-20 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.14)]"
+              />
+            )}
 
             {/* Persian Calligraphy Content */}
             <div
