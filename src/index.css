@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: "Vazirmatn", Tahoma, sans-serif;
+    background-color: #dedddc;
+    overflow: hidden;
+  }
+}
+
+.font-persian {
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+}
+
+.font-persian-calligraphy {
+  font-family: "Gulzar", "Amiri", serif;
+}
+
+.font-persian-serif {
+  font-family: "Amiri", "Vazirmatn", serif;
+}
+
+.font-editorial-serif {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.font-script-gold {
+  font-family: "Alex Brush", cursive;
+}
+
+/* 3D Transform Helpers */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Pulsing halo around the Ceremony Details button */
+@keyframes pulseHalo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.78), 0 6px 20px rgba(0, 0, 0, 0.14);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(255, 255, 255, 0), 0 6px 20px rgba(0, 0, 0, 0.14);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 6px 20px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.animate-pulse-halo {
+  animation: pulseHalo 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Subtle wax seal breathing glow to invite tapping */
+@keyframes sealBreath {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 6px 10px rgba(66, 48, 22, 0.38));
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.045);
+    filter: drop-shadow(0 9px 16px rgba(168, 128, 52, 0.48));
+  }
+}
+
+.animate-seal-breath {
+  animation: sealBreath 2.8s ease-in-out infinite;
+}
+
+/* Gentle tap hint bounce */
+@keyframes fingerHint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+.animate-finger-hint {
+  animation: fingerHint 1.8s ease-in-out infinite;
+}
+
+/* Validation error horizontal shake */
+@keyframes shakeX {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15%,
+  45%,
+  75% {
+    transform: translateX(-6px);
+  }
+  30%,
+  60%,
+  90% {
+    transform: translateX(6px);
+  }
+}
+
+.animate-shake-x {
+  animation: shakeX 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Animated SVG success checkmark (faithful to Digipostal preview-v27 keyframes) */
+@keyframes checkOutline {
+  from {
+    stroke-dasharray: 0, 345.576px;
+  }
+  to {
+    stroke-dasharray: 345.576px, 345.576px;
+  }
+}
+
+@keyframes checkCircle {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0);
+  }
+}
+
+@keyframes checkTick {
+  from {
+    stroke-dasharray: 0, 75px;
+  }
+  to {
+    stroke-dasharray: 75px, 75px;
+  }
+}
+
+@keyframes checkGroup {
+  from {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.svg-check-outline {
+  animation: checkOutline 0.38s ease-in forwards;
+}
+
+.svg-check-white-circle {
+  transform-origin: center;
+  animation: checkCircle 0.35s ease-in 0.35s forwards;
+}
+
+.svg-check-tick {
+  stroke-dasharray: 0, 75px;
+  animation: checkTick 0.34s cubic-bezier(0.65, 0, 1, 1) 0.72s forwards;
+}
+
+.svg-check-group {
+  transform-origin: center;
+  animation: checkGroup 0.32s ease-in-out 0.96s;
+}
+
+/* Modal scrollbar styling */
+.modal-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(140, 134, 128, 0.32);
+  border-radius: 999px;
+}
+
+.modal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 134, 128, 0.55);
+}
+
+/* Perforated postage stamp edge (solid crisp white interior with dotted stamp frame) */
+.stamp-perforated {
+  background-color: #ffffff;
+  border: 2px dashed rgba(212, 204, 192, 0.9);
+  outline: 3px solid #ffffff;
+  outline-offset: -1px;
+  box-shadow: 0 3px 10px rgba(45, 36, 26, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-halo,
+  .animate-seal-breath,
+  .animate-finger-hint,
+  .animate-shake-x {
+    animation: none !important;
+  }
+}

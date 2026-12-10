@@ -1,0 +1,6 @@
+{
+  "name": "کارت دعوت عروسی طرح گل شیپوری",
+  "description": "کارت دعوت دیجیتال عروسی با انیمیشن باز شدن پاکت سه‌بعدی، چرخش دوطرفه کارت، افکت نورپردازی، ویژوالایزر صدا و فرم اطلاعات مراسم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
