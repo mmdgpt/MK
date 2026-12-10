@@ -81,6 +81,22 @@ export async function checkIsAuthorizedAdmin(user: User): Promise<boolean> {
   }
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * Saves sanitized invitation configuration to `invitations/main` (admin-only per firestore.rules).
  */
@@ -95,7 +111,11 @@ export async function saveInvitationConfig(
   };
 
   try {
-    await setDoc(doc(db, 'invitations', 'main'), payload);
+    await withTimeout(
+      setDoc(doc(db, 'invitations', 'main'), payload),
+      15000,
+      'network-timeout: اتصال به پایگاه داده بیش از حد طول کشید'
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, INVITATION_DOC_PATH);
   }

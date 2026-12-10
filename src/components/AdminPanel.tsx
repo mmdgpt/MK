@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   Check,
@@ -136,6 +136,8 @@ export function AdminPanel() {
     };
   }, []);
 
+  const hasLocalEditsRef = useRef(false);
+
   // Subscribe to live invitation config once authorized
   useEffect(() => {
     if (!isAuthorized) return;
@@ -143,7 +145,7 @@ export function AdminPanel() {
     const unsub = subscribeInvitationConfig((remoteConfig, exists) => {
       setSavedConfig(remoteConfig);
       setHasRemoteDoc(exists);
-      if (!initialized) {
+      if (!initialized && !hasLocalEditsRef.current) {
         setDraft(structuredClone(remoteConfig));
         initialized = true;
       }
@@ -195,20 +197,48 @@ export function AdminPanel() {
     await signOut(auth);
   };
 
+  const formatSaveError = (err: unknown): string => {
+    let raw = err instanceof Error ? err.message : String(err);
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed?.error) raw = parsed.error;
+    } catch {
+      // keep raw message
+    }
+    if (raw.includes('permission-denied') || raw.includes('Missing or insufficient permissions')) {
+      return 'دسترسی ذخیره توسط قوانین فایربیس رد شد (permission-denied). مطمئن شوید با ایمیل مدیر وارد شده‌اید.';
+    }
+    if (raw.includes('network-timeout') || raw.includes('unavailable') || raw.includes('offline')) {
+      return 'اتصال به سرور فایربیس برقرار نشد (timeout/offline). وضعیت اینترنت یا فیلترشکن را بررسی کرده و دوباره ذخیره کنید.';
+    }
+    return `ذخیره‌سازی انجام نشد: ${raw}`;
+  };
+
   const handleSave = async () => {
     if (!user || isSaving) return;
     setIsSaving(true);
     setSaveMessage(null);
     try {
-      await saveInvitationConfig(draft, user.uid);
+      try {
+        await saveInvitationConfig(draft, user.uid);
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        if (msg.includes('permission-denied') || msg.includes('insufficient permissions')) {
+          await user.getIdToken(true);
+          await saveInvitationConfig(draft, user.uid);
+        } else {
+          throw firstErr;
+        }
+      }
+      hasLocalEditsRef.current = false;
       setSavedConfig(structuredClone(draft));
       setHasRemoteDoc(true);
-      setSaveMessage({ type: 'success', text: 'تغییرات با موفقیت ذخیره و روی کارت منتشر شد.' });
-      window.setTimeout(() => setSaveMessage(null), 4000);
-    } catch {
+      setSaveMessage({ type: 'success', text: 'تغییرات با موفقیت در دیتابیس ذخیره و روی کارت منتشر شد.' });
+      window.setTimeout(() => setSaveMessage(null), 5000);
+    } catch (err) {
       setSaveMessage({
         type: 'error',
-        text: 'ذخیره‌سازی انجام نشد. لطفاً مقادیر ورودی و اتصال اینترنت را بررسی کنید.',
+        text: formatSaveError(err),
       });
     } finally {
       setIsSaving(false);
@@ -216,7 +246,7 @@ export function AdminPanel() {
   };
 
   const handleResetToDefaults = () => {
-    setDraft(structuredClone(WEDDING_CONFIG));
+    updateDraft(() => structuredClone(WEDDING_CONFIG));
     setConfirmReset(false);
     setSaveMessage({
       type: 'success',
@@ -256,11 +286,16 @@ export function AdminPanel() {
   }, [rsvps, rsvpFilter, rsvpSearch]);
 
   // Updater helpers
+  const updateDraft = (updater: (prev: WeddingEventConfig) => WeddingEventConfig) => {
+    hasLocalEditsRef.current = true;
+    setDraft(updater);
+  };
+
   const updatePersian = <K extends keyof WeddingEventConfig['persianBack']>(
     key: K,
     value: WeddingEventConfig['persianBack'][K]
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       persianBack: { ...prev.persianBack, [key]: value },
     }));
@@ -270,14 +305,14 @@ export function AdminPanel() {
     key: K,
     value: WeddingEventConfig['englishFront'][K]
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       englishFront: { ...prev.englishFront, [key]: value },
     }));
   };
 
   const updateDateLine = (index: 0 | 1 | 2, value: string) => {
-    setDraft((prev) => {
+    updateDraft((prev) => {
       const nextLines: [string, string, string] = [...prev.englishFront.dateLines] as [
         string,
         string,
@@ -295,7 +330,7 @@ export function AdminPanel() {
     key: K,
     value: WeddingEventConfig['stamp'][K]
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       stamp: { ...prev.stamp, [key]: value },
     }));
@@ -305,7 +340,7 @@ export function AdminPanel() {
     key: K,
     value: WeddingEventConfig['detailsModal'][K]
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       detailsModal: { ...prev.detailsModal, [key]: value },
     }));
@@ -313,7 +348,7 @@ export function AdminPanel() {
 
   const updateCoordinate = (index: 0 | 1, raw: string) => {
     const parsed = Number(raw);
-    setDraft((prev) => {
+    updateDraft((prev) => {
       const next: [number, number] = [...prev.detailsModal.coordinates] as [number, number];
       next[index] = Number.isFinite(parsed) ? parsed : next[index];
       return {
@@ -514,9 +549,9 @@ export function AdminPanel() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={isSaving || (!isDirty && hasRemoteDoc)}
+              disabled={isSaving}
               data-testid="admin-save-btn"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#9a7b3e] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#866933] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#9a7b3e] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#866933] disabled:cursor-wait disabled:opacity-60"
             >
               {isSaving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -564,24 +599,28 @@ export function AdminPanel() {
             })}
           </nav>
         </div>
+
+        {/* Always-Visible Save Status Banner inside Sticky Header */}
+        {saveMessage && (
+          <div
+            role="status"
+            className={`border-t px-4 py-2.5 text-[13px] font-medium sm:px-6 ${
+              saveMessage.type === 'success'
+                ? 'border-[#c8dfc9] bg-[#f1f8f1] text-[#2e5831]'
+                : 'border-[#efd0d0] bg-[#fdf4f4] text-[#a33838]'
+            }`}
+          >
+            <div className="mx-auto flex max-w-[1280px] items-center gap-2">
+              {saveMessage.type === 'success' && <Check className="h-4 w-4 shrink-0" />}
+              <span>{saveMessage.text}</span>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Scrollable Content */}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
-          {saveMessage && (
-            <div
-              role="status"
-              className={`mb-5 flex items-center gap-2 rounded-xl border px-4 py-3 text-[13.5px] font-medium ${
-                saveMessage.type === 'success'
-                  ? 'border-[#c8dfc9] bg-[#f1f8f1] text-[#2e5831]'
-                  : 'border-[#efd0d0] bg-[#fdf4f4] text-[#a33838]'
-              }`}
-            >
-              {saveMessage.type === 'success' && <Check className="h-4 w-4 shrink-0" />}
-              <span>{saveMessage.text}</span>
-            </div>
-          )}
 
           {activeTab === 'rsvps' ? (
             /* ==================== TAB 4: GUEST RSVPS ==================== */
@@ -946,7 +985,7 @@ export function AdminPanel() {
                         <FieldInput
                           label="عنوان صفحه و تقویم"
                           value={draft.title}
-                          onChange={(v) => setDraft((prev) => ({ ...prev, title: v }))}
+                          onChange={(v) => updateDraft((prev) => ({ ...prev, title: v }))}
                           maxLength={140}
                         />
                         <label className="block space-y-1.5">
@@ -959,7 +998,7 @@ export function AdminPanel() {
                             max={60}
                             value={draft.autoFlipSeconds}
                             onChange={(e) =>
-                              setDraft((prev) => ({
+                              updateDraft((prev) => ({
                                 ...prev,
                                 autoFlipSeconds: Math.max(
                                   0,

@@ -29,7 +29,9 @@ service cloud.firestore {
     }
 
     function isOwnerAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'mmdgptt@gmail.com';
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'mmdgptt@gmail.com';
     }
 
     function isAdmin() {
@@ -41,6 +43,18 @@ service cloud.firestore {
 
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidServerTime(ts) {
+      return ts == request.time || (
+        ts is timestamp &&
+        ts >= request.time - duration.value(60, 's') &&
+        ts <= request.time + duration.value(60, 's')
+      );
     }
 
     // 3. Entity Validation Blueprints (Anti-Update-Gap)
@@ -165,19 +179,13 @@ service cloud.firestore {
         isValidString(dm.welcomeLine2, 0, 200) &&
         isValidString(dm.countdownTitle, 0, 80) &&
         isValidString(dm.eventTargetIso, 10, 40) &&
-        dm.eventDurationHours is number &&
-        dm.eventDurationHours >= 1 &&
-        dm.eventDurationHours <= 48 &&
+        isValidNumber(dm.eventDurationHours, 1, 48) &&
         isValidString(dm.locationTitle, 0, 80) &&
         isValidString(dm.address, 0, 300) &&
         dm.coordinates is list &&
         dm.coordinates.size() == 2 &&
-        dm.coordinates[0] is number &&
-        dm.coordinates[0] >= -90 &&
-        dm.coordinates[0] <= 90 &&
-        dm.coordinates[1] is number &&
-        dm.coordinates[1] >= -180 &&
-        dm.coordinates[1] <= 180 &&
+        isValidNumber(dm.coordinates[0], -90, 90) &&
+        isValidNumber(dm.coordinates[1], -180, 180) &&
         isValidString(dm.nameQuestion, 1, 140) &&
         isValidString(dm.attendanceQuestion, 1, 140) &&
         isValidString(dm.attendYesLabel, 1, 80) &&
@@ -220,16 +228,14 @@ service cloud.firestore {
           'updatedAt'
         ]) &&
         isValidString(data.title, 1, 140) &&
-        data.autoFlipSeconds is number &&
-        data.autoFlipSeconds >= 0 &&
-        data.autoFlipSeconds <= 60 &&
+        isValidNumber(data.autoFlipSeconds, 0, 60) &&
         isValidPersianFront(data.persianFront) &&
         isValidEnglishBack(data.englishBack) &&
         isValidDetailsModal(data.detailsModal) &&
         isValidStamp(data.stamp) &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedBy == request.auth.uid &&
-        data.updatedAt == request.time;
+        isValidServerTime(data.updatedAt);
     }
 
     function isValidRsvp(data) {
@@ -251,14 +257,14 @@ service cloud.firestore {
         (data.attendance == 'yes' || data.attendance == 'no') &&
         isValidString(data.memorialMessage, 0, 1000) &&
         isValidString(data.submittedTimeLabel, 1, 40) &&
-        data.createdAt == request.time;
+        isValidServerTime(data.createdAt);
     }
 
     function isValidAdminDoc(data) {
       return data.keys().hasAll(['email', 'addedAt']) &&
         data.keys().hasOnly(['email', 'addedAt']) &&
         isValidString(data.email, 3, 200) &&
-        data.addedAt == request.time;
+        isValidServerTime(data.addedAt);
     }
 
     // 4. Collection Rules
