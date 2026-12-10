@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { getPublicInvitationUrl, isAdminAccessLocation } from './adminRouting';
 import {
   mergeInvitationWithDefaults,
+  parseGoogleMapsCoordinates,
   sanitizeInvitationForFirestore,
+  sanitizeTextLayout,
 } from './invitationSanitizer';
 import { WEDDING_CONFIG } from '../data/weddingConfig';
 
@@ -135,6 +137,7 @@ describe('invitationSanitizer', () => {
       'englishBack',
       'persianFront',
       'stamp',
+      'textLayout',
       'theme',
       'title',
       'updatedBy',
@@ -197,5 +200,46 @@ describe('invitationSanitizer', () => {
     assert.equal(merged.assets.parchmentMarble, WEDDING_CONFIG.assets.parchmentMarble);
     assert.equal(merged.assets.persianCardBgImage, WEDDING_CONFIG.assets.persianCardBgImage);
     assert.equal(merged.assets.englishCardBgImage, WEDDING_CONFIG.assets.englishCardBgImage);
+    assert.equal(Object.keys(merged.textLayout).length, 11);
+  });
+
+  it('clamps textLayout coordinates, fontScale, and rejects invalid fontId characters', () => {
+    const cleaned = sanitizeTextLayout({
+      p_couple: { x: 999, y: -500, fontScale: 5, fontId: 'font_abc123' },
+      e_names: { x: -200, y: 12.6, fontScale: 0.1, fontId: 'bad;font<script>' },
+    });
+
+    assert.deepEqual(cleaned.p_couple, {
+      x: 150,
+      y: -220,
+      fontScale: 2,
+      fontId: 'font_abc123',
+    });
+    assert.deepEqual(cleaned.e_names, {
+      x: -150,
+      y: 13,
+      fontScale: 0.5,
+      fontId: '',
+    });
+    assert.deepEqual(cleaned.p_bismillah, { x: 0, y: 0, fontScale: 1, fontId: '' });
+    assert.equal(Object.keys(cleaned).length, 11);
+  });
+
+  it('parses coordinates from Google Maps URLs and plain lat/lng strings', () => {
+    assert.deepEqual(
+      parseGoogleMapsCoordinates('https://www.google.com/maps/place/Azadi/@35.699738,51.338097,17z'),
+      [35.699738, 51.338097]
+    );
+    assert.deepEqual(
+      parseGoogleMapsCoordinates('https://maps.google.com/?q=35.7219,51.3347'),
+      [35.7219, 51.3347]
+    );
+    assert.deepEqual(
+      parseGoogleMapsCoordinates('https://www.google.com/maps/place/Test/data=!3d35.71!4d51.41'),
+      [35.71, 51.41]
+    );
+    assert.deepEqual(parseGoogleMapsCoordinates('35.6892, 51.3890'), [35.6892, 51.389]);
+    assert.equal(parseGoogleMapsCoordinates('not a map link'), null);
+    assert.equal(parseGoogleMapsCoordinates('95.0, 200.0'), null);
   });
 });

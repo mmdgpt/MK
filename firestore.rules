@@ -69,6 +69,7 @@ service cloud.firestore {
           'stamp',
           'theme',
           'assets',
+          'textLayout',
           'updatedBy',
           'updatedAt'
         ]) &&
@@ -86,6 +87,28 @@ service cloud.firestore {
         data.stamp.size() == 3 &&
         (!('theme' in data) || (data.theme is map && data.theme.size() == 15)) &&
         (!('assets' in data) || (data.assets is map && data.assets.size() == 8)) &&
+        (!('textLayout' in data) || (data.textLayout is map && data.textLayout.size() == 11)) &&
+        isValidString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaDoc(data) {
+      return data.keys().hasAll(['kind', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'kind',
+          'mode',
+          'url',
+          'mimeType',
+          'name',
+          'family',
+          'chunkCount',
+          'data',
+          'index',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isValidString(data.kind, 1, 32) &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedBy == request.auth.uid &&
         data.updatedAt is timestamp;
@@ -145,12 +168,29 @@ service cloud.firestore {
           'stamp',
           'theme',
           'assets',
+          'textLayout',
           'updatedBy',
           'updatedAt'
         ]) &&
         isAdmin();
 
       allow delete: if isSignedIn() && isValidId(invitationId) && isAdmin();
+
+      // Publicly readable, admin-writable media assets (custom background music & uploaded fonts)
+      match /media/{mediaId} {
+        allow get, list: if isValidId(invitationId) && invitationId == 'main';
+        allow create, update: if isSignedIn() &&
+          isValidId(invitationId) &&
+          invitationId == 'main' &&
+          isValidId(mediaId) &&
+          isValidMediaDoc(incoming()) &&
+          isAdmin();
+        allow delete: if isSignedIn() &&
+          isValidId(invitationId) &&
+          invitationId == 'main' &&
+          isValidId(mediaId) &&
+          isAdmin();
+      }
 
       // Guest RSVP submissions & memorial messages subcollection
       match /rsvps/{rsvpId} {

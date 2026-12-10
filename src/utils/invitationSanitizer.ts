@@ -1,4 +1,11 @@
-import { WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
+import {
+  CardTextLayout,
+  DEFAULT_TEXT_LAYOUT,
+  TEXT_BLOCK_IDS,
+  TextLayoutStyle,
+  WEDDING_CONFIG,
+  WeddingEventConfig,
+} from '../data/weddingConfig';
 
 export interface FirestoreInvitationPayload {
   title: string;
@@ -9,6 +16,7 @@ export interface FirestoreInvitationPayload {
   stamp: WeddingEventConfig['stamp'];
   theme: WeddingEventConfig['theme'];
   assets: WeddingEventConfig['assets'];
+  textLayout: CardTextLayout;
   updatedBy: string;
 }
 
@@ -52,6 +60,63 @@ export function sanitizeAssetUrl(val: unknown, fallback: string, allowEmpty = fa
     return trimmed;
   }
   return fallback;
+}
+
+export function sanitizeTextLayout(raw: unknown): CardTextLayout {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const result = {} as CardTextLayout;
+  for (const id of TEXT_BLOCK_IDS) {
+    const def = DEFAULT_TEXT_LAYOUT[id];
+    const item = src[id];
+    if (item && typeof item === 'object') {
+      const obj = item as Partial<TextLayoutStyle>;
+      const rawFontId = typeof obj.fontId === 'string' ? obj.fontId.trim().slice(0, 64) : '';
+      result[id] = {
+        x: Math.round(clampNumber(obj.x, def.x, -150, 150)),
+        y: Math.round(clampNumber(obj.y, def.y, -220, 220)),
+        fontScale: Math.round(clampNumber(obj.fontScale, def.fontScale, 0.5, 2) * 100) / 100,
+        fontId: /^[a-zA-Z0-9_-]*$/.test(rawFontId) ? rawFontId : '',
+      };
+    } else {
+      result[id] = { ...def };
+    }
+  }
+  return result;
+}
+
+/**
+ * Extracts [latitude, longitude] from a Google Maps URL or "lat, lng" coordinate text.
+ */
+export function parseGoogleMapsCoordinates(input: string): [number, number] | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const patterns = [
+    /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|query|ll|destination)=(-?\d+(?:\.\d+)?)(?:%2C|,)\s*(-?\d+(?:\.\d+)?)/i,
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /^\s*(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)\s*$/,
+  ];
+
+  for (const re of patterns) {
+    const match = trimmed.match(re);
+    if (match) {
+      const lat = Number(match[1]);
+      const lng = Number(match[2]);
+      if (
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180
+      ) {
+        return [lat, lng];
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -176,6 +241,7 @@ export function sanitizeInvitationForFirestore(
         true
       ),
     },
+    textLayout: sanitizeTextLayout(config.textLayout),
     updatedBy: uid.slice(0, 128),
   };
 }
@@ -278,5 +344,6 @@ export function mergeInvitationWithDefaults(
         true
       ),
     },
+    textLayout: sanitizeTextLayout(remote.textLayout),
   };
 }

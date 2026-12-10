@@ -1,5 +1,6 @@
 import { WeddingEventConfig } from '../data/weddingConfig';
 import { StageDimensions } from '../utils/countdown';
+import { UploadedFontItem } from '../utils/customFonts';
 import { useTransparentCutout } from '../utils/imageCutout';
 import { InvitationCard } from './InvitationCard';
 
@@ -11,6 +12,7 @@ interface EnvelopeSceneProps {
   phase: EnvelopePhase;
   envelopeFlipped: boolean;
   cardFlipped: boolean;
+  customFonts?: UploadedFontItem[];
   onOpenEnvelope: () => void;
   onCloseEnvelope: () => void;
   onFlipCard: () => void;
@@ -29,6 +31,7 @@ export function EnvelopeScene({
   phase,
   envelopeFlipped,
   cardFlipped,
+  customFonts = [],
   onOpenEnvelope,
   onCloseEnvelope,
   onFlipCard,
@@ -463,6 +466,7 @@ export function EnvelopeScene({
           height={cardHeight}
           isFlipped={cardFlipped}
           interactive={isOpen}
+          customFonts={customFonts}
           onFlip={onFlipCard}
         />
       </div>

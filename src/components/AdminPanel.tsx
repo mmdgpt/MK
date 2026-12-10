@@ -14,7 +14,13 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
+import {
+  DEFAULT_TEXT_LAYOUT,
+  TextBlockId,
+  TextLayoutStyle,
+  WEDDING_CONFIG,
+  WeddingEventConfig,
+} from '../data/weddingConfig';
 import { auth, googleProvider } from '../lib/firebase';
 import {
   AdminRsvpRecord,
@@ -24,12 +30,25 @@ import {
   saveInvitationConfig,
   subscribeInvitationConfig,
 } from '../lib/invitationStore';
+import { InvitationMediaBundle, subscribeInvitationMedia } from '../lib/mediaStore';
 import { getPublicInvitationUrl } from '../utils/adminRouting';
 import { toPersianDigits } from '../utils/countdown';
+import { parseGoogleMapsCoordinates } from '../utils/invitationSanitizer';
 import { AdminAppearanceTab } from './AdminAppearanceTab';
+import { AdminBackupTab } from './AdminBackupTab';
+import { AdminMusicTab } from './AdminMusicTab';
+import { AdminTypographyTab } from './AdminTypographyTab';
 import { InvitationCard } from './InvitationCard';
 
-type AdminTab = 'persian' | 'english' | 'ceremony' | 'appearance' | 'rsvps';
+type AdminTab =
+  | 'persian'
+  | 'english'
+  | 'ceremony'
+  | 'appearance'
+  | 'typography'
+  | 'music'
+  | 'rsvps'
+  | 'backup';
 type RsvpFilter = 'all' | 'yes' | 'no';
 
 function toDatetimeLocalValue(iso: string): string {
@@ -89,9 +108,15 @@ export function AdminPanel() {
     structuredClone(WEDDING_CONFIG)
   );
   const [draft, setDraft] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
+  const [media, setMedia] = useState<InvitationMediaBundle>({
+    music: { mode: 'default', url: null, name: 'ملودی رمانتیک پیش‌فرض', mimeType: '' },
+    fonts: [],
+  });
   const [hasRemoteDoc, setHasRemoteDoc] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>('persian');
   const [previewFlipped, setPreviewFlipped] = useState(false);
+  const [mapLinkInput, setMapLinkInput] = useState('');
+  const [mapLinkFeedback, setMapLinkFeedback] = useState<string | null>(null);
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -152,6 +177,14 @@ export function AdminPanel() {
       }
     });
     return () => unsub();
+  }, [isAuthorized]);
+
+  // Subscribe to live media bundle (background music + custom uploaded fonts)
+  useEffect(() => {
+    if (!isAuthorized) return;
+    return subscribeInvitationMedia((nextMedia) => {
+      setMedia(nextMedia);
+    });
   }, [isAuthorized]);
 
   const loadRsvps = useCallback(async () => {
@@ -253,6 +286,15 @@ export function AdminPanel() {
       type: 'success',
       text: 'مقادیر پیش‌فرض بارگذاری شد. برای اعمال نهایی روی «ذخیره تغییرات» کلیک کنید.',
     });
+  };
+
+  const handleRestoreFromBackup = async (restoredConfig: WeddingEventConfig) => {
+    if (!user) return;
+    await saveInvitationConfig(restoredConfig, user.uid);
+    hasLocalEditsRef.current = false;
+    setDraft(structuredClone(restoredConfig));
+    setSavedConfig(structuredClone(restoredConfig));
+    setHasRemoteDoc(true);
   };
 
   const handleDeleteRsvp = async (rsvpId: string) => {
@@ -400,6 +442,66 @@ export function AdminPanel() {
     }));
   };
 
+  const updateTextBlock = (id: TextBlockId, patch: Partial<TextLayoutStyle>) => {
+    updateDraft((prev) => {
+      const current = prev.textLayout?.[id] ?? DEFAULT_TEXT_LAYOUT[id];
+      return {
+        ...prev,
+        textLayout: {
+          ...prev.textLayout,
+          [id]: { ...current, ...patch },
+        },
+      };
+    });
+  };
+
+  const applyFontToSide = (side: 'persian' | 'english', fontId: string) => {
+    const targetIds: TextBlockId[] =
+      side === 'persian'
+        ? ['p_bismillah', 'p_couple', 'p_family', 'p_poem', 'p_note', 'p_schedule']
+        : ['e_dateRibbon', 'e_kicker', 'e_names', 'e_fullDate', 'e_address'];
+    updateDraft((prev) => {
+      const nextLayout = { ...prev.textLayout };
+      for (const id of targetIds) {
+        nextLayout[id] = { ...(nextLayout[id] ?? DEFAULT_TEXT_LAYOUT[id]), fontId };
+      }
+      return { ...prev, textLayout: nextLayout };
+    });
+  };
+
+  const resetTextBlock = (id: TextBlockId) => {
+    updateDraft((prev) => ({
+      ...prev,
+      textLayout: {
+        ...prev.textLayout,
+        [id]: { ...DEFAULT_TEXT_LAYOUT[id] },
+      },
+    }));
+  };
+
+  const resetAllTextLayout = () => {
+    updateDraft((prev) => ({
+      ...prev,
+      textLayout: structuredClone(DEFAULT_TEXT_LAYOUT),
+    }));
+  };
+
+  const handleExtractMapLink = () => {
+    const coords = parseGoogleMapsCoordinates(mapLinkInput);
+    if (!coords) {
+      setMapLinkFeedback(
+        'مختصات در متن واردشده پیدا نشد. لینک کامل گوگل‌مپ (دارای @lat,lng) یا مختصات عددی را وارد کنید.'
+      );
+      return;
+    }
+    updateDraft((prev) => ({
+      ...prev,
+      detailsModal: { ...prev.detailsModal, coordinates: coords },
+    }));
+    setMapLinkFeedback('مختصات گوگل‌مپ با موفقیت استخراج و روی نقشه اعمال شد.');
+    window.setTimeout(() => setMapLinkFeedback(null), 4000);
+  };
+
   // ==================== AUTH LOADING ====================
   if (authLoading) {
     return (
@@ -522,7 +624,10 @@ export function AdminPanel() {
     { id: 'english', label: 'پشت انگلیسی و پاکت' },
     { id: 'ceremony', label: 'اطلاعات مراسم و فرم' },
     { id: 'appearance', label: 'تصاویر و رنگ‌ها' },
+    { id: 'typography', label: 'چیدمان و فونت' },
+    { id: 'music', label: 'موزیک پس‌زمینه' },
     { id: 'rsvps', label: 'پاسخ مهمانان' },
+    { id: 'backup', label: 'پشتیبان‌گیری' },
   ];
 
   return (
@@ -665,8 +770,28 @@ export function AdminPanel() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
 
-          {activeTab === 'rsvps' ? (
-            /* ==================== TAB 4: GUEST RSVPS ==================== */
+          {activeTab === 'typography' ? (
+            <AdminTypographyTab
+              draft={draft}
+              customFonts={media.fonts}
+              uid={user.uid}
+              onUpdateBlock={updateTextBlock}
+              onApplyFontToSide={applyFontToSide}
+              onResetBlock={resetTextBlock}
+              onResetAllLayout={resetAllTextLayout}
+            />
+          ) : activeTab === 'music' ? (
+            <AdminMusicTab music={media.music} uid={user.uid} />
+          ) : activeTab === 'backup' ? (
+            <AdminBackupTab
+              draft={draft}
+              music={media.music}
+              customFonts={media.fonts}
+              uid={user.uid}
+              onRestoreConfig={handleRestoreFromBackup}
+            />
+          ) : activeTab === 'rsvps' ? (
+            /* ==================== GUEST RSVPS ==================== */
             <section className="space-y-5">
               {/* Summary Metrics */}
               <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -1193,6 +1318,35 @@ export function AdminPanel() {
                             className="w-full rounded-lg border border-[#dfd8ce] bg-white px-3.5 py-2.5 text-[14px] tabular-nums focus:border-[#9a7b3e] focus:outline-none"
                           />
                         </label>
+
+                        {/* Quick Google Maps Link Extractor */}
+                        <div className="sm:col-span-2 rounded-lg border border-[#ece6dd] bg-[#faf9f7] p-3.5">
+                          <span className="block text-[12.5px] font-semibold text-[#474039]">
+                            استخراج سریع مختصات از لینک گوگل‌مپ
+                          </span>
+                          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={mapLinkInput}
+                              onChange={(e) => setMapLinkInput(e.target.value)}
+                              placeholder="https://www.google.com/maps/@35.7000,51.3380,16z  یا  35.7000, 51.3380"
+                              className="flex-1 rounded-lg border border-[#dfd8ce] bg-white px-3 py-2 text-[13px] text-[#2e2925] placeholder:text-[#a69e94] focus:border-[#9a7b3e] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleExtractMapLink}
+                              className="shrink-0 cursor-pointer rounded-lg bg-[#9a7b3e] px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#866933]"
+                            >
+                              اعمال روی نقشه
+                            </button>
+                          </div>
+                          {mapLinkFeedback && (
+                            <p className="mt-1.5 text-[12px] font-medium text-[#6f5a2d]">
+                              {mapLinkFeedback}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </section>
 
@@ -1244,19 +1398,11 @@ export function AdminPanel() {
                           maxLength={60}
                         />
                         <FieldInput
-                          label="متن دکمه ثبت پاسخ جدید"
-                          value={draft.detailsModal.submitNewLabel}
-                          onChange={(v) => updateModal('submitNewLabel', v)}
-                          maxLength={60}
+                          label="پیام موفقیت پس از ثبت"
+                          value={draft.detailsModal.successMessage}
+                          onChange={(v) => updateModal('successMessage', v)}
+                          maxLength={140}
                         />
-                        <div className="sm:col-span-2">
-                          <FieldInput
-                            label="پیام موفقیت پس از ثبت"
-                            value={draft.detailsModal.successMessage}
-                            onChange={(v) => updateModal('successMessage', v)}
-                            maxLength={140}
-                          />
-                        </div>
                       </div>
                     </section>
                   </>
@@ -1305,6 +1451,7 @@ export function AdminPanel() {
                       height={370}
                       isFlipped={previewFlipped}
                       interactive={true}
+                      customFonts={media.fonts}
                       onFlip={() => setPreviewFlipped((prev) => !prev)}
                     />
                   </div>

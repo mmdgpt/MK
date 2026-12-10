@@ -1,7 +1,7 @@
 /**
- * Synthesizes a warm, gentle romantic piano/harp wedding melody using Web Audio API
- * and exposes live analyser frequency bins for the organic bottom waveform visualizer.
- * Runs completely self-contained with zero fragile external MP3 links.
+ * Plays either an admin-uploaded/linked custom background wedding track (MP3/OGG/WAV/M4A)
+ * or falls back seamlessly to a warm synthesized romantic piano/harp melody via Web Audio API.
+ * Exposes live analyser frequency bins for the organic bottom waveform visualizer.
  */
 export class AmbientWeddingAudio {
   private ctx: AudioContext | null = null;
@@ -12,24 +12,30 @@ export class AmbientWeddingAudio {
   private playing = false;
   private freqBuffer: Uint8Array<ArrayBuffer> = new Uint8Array(new ArrayBuffer(64));
 
+  // Custom HTMLAudioElement track support
+  private customAudioUrl: string | null = null;
+  private audioEl: HTMLAudioElement | null = null;
+  private mediaSourceNode: MediaElementAudioSourceNode | null = null;
+  private mediaSourceConnected = false;
+
   // Romantic F major / D minor arpeggio sequence (Hz)
   private readonly sequence: Array<{ freq: number; bass?: number; dur: number }> = [
     { freq: 349.23, bass: 174.61, dur: 1.6 }, // F4 + F3
-    { freq: 440.0, dur: 1.2 },                // A4
-    { freq: 523.25, dur: 1.4 },               // C5
-    { freq: 587.33, dur: 1.6 },               // D5
+    { freq: 440.0, dur: 1.2 }, // A4
+    { freq: 523.25, dur: 1.4 }, // C5
+    { freq: 587.33, dur: 1.6 }, // D5
     { freq: 523.25, bass: 130.81, dur: 1.6 }, // C5 + C3
-    { freq: 440.0, dur: 1.2 },                // A4
-    { freq: 392.0, dur: 1.4 },                // G4
-    { freq: 440.0, dur: 1.5 },                // A4
+    { freq: 440.0, dur: 1.2 }, // A4
+    { freq: 392.0, dur: 1.4 }, // G4
+    { freq: 440.0, dur: 1.5 }, // A4
     { freq: 466.16, bass: 116.54, dur: 1.7 }, // Bb4 + Bb2
-    { freq: 523.25, dur: 1.2 },               // C5
-    { freq: 587.33, dur: 1.4 },               // D5
-    { freq: 698.46, dur: 1.8 },               // F5
+    { freq: 523.25, dur: 1.2 }, // C5
+    { freq: 587.33, dur: 1.4 }, // D5
+    { freq: 698.46, dur: 1.8 }, // F5
     { freq: 659.25, bass: 146.83, dur: 1.7 }, // E5 + D3
-    { freq: 587.33, dur: 1.2 },               // D5
-    { freq: 523.25, dur: 1.5 },               // C5
-    { freq: 440.0, dur: 1.8 },                // A4
+    { freq: 587.33, dur: 1.2 }, // D5
+    { freq: 523.25, dur: 1.5 }, // C5
+    { freq: 440.0, dur: 1.8 }, // A4
   ];
 
   private ensureContext(): boolean {
@@ -53,6 +59,78 @@ export class AmbientWeddingAudio {
       this.analyser.connect(this.ctx.destination);
     }
     return true;
+  }
+
+  private canAttachAnalyser(url: string): boolean {
+    if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/')) {
+      return true;
+    }
+    try {
+      const parsed = new URL(url, window.location.origin);
+      return parsed.origin === window.location.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  private cleanupCustomAudioElement(): void {
+    if (this.mediaSourceNode) {
+      try {
+        this.mediaSourceNode.disconnect();
+      } catch {
+        // Ignore already disconnected nodes
+      }
+      this.mediaSourceNode = null;
+    }
+    this.mediaSourceConnected = false;
+
+    if (this.audioEl) {
+      try {
+        this.audioEl.pause();
+        this.audioEl.removeAttribute('src');
+        this.audioEl.load();
+      } catch {
+        // Ignore teardown errors
+      }
+      this.audioEl = null;
+    }
+  }
+
+  /**
+   * Switches between a custom audio URL (blob: or https://) and the default built-in melody (`null`).
+   */
+  public setCustomAudioSource(url: string | null): void {
+    const normalized = url && url.trim() ? url.trim() : null;
+    if (normalized === this.customAudioUrl) return;
+
+    const wasPlaying = this.playing;
+
+    // Stop active playback cleanly before swapping
+    if (this.timerId !== null) {
+      window.clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+    if (this.ctx && this.masterGain) {
+      this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+    }
+    this.cleanupCustomAudioElement();
+
+    this.customAudioUrl = normalized;
+    this.playing = false;
+
+    if (normalized && typeof window !== 'undefined') {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0.72;
+      el.src = normalized;
+      this.audioEl = el;
+    }
+
+    if (wasPlaying) {
+      void this.play();
+    }
   }
 
   private playNote(freq: number, duration: number, volume: number) {
@@ -95,7 +173,7 @@ export class AmbientWeddingAudio {
   }
 
   private scheduleTick = () => {
-    if (!this.playing) return;
+    if (!this.playing || this.customAudioUrl) return;
     const item = this.sequence[this.step % this.sequence.length];
     this.step++;
 
@@ -108,6 +186,42 @@ export class AmbientWeddingAudio {
   };
 
   public async play(): Promise<boolean> {
+    // 1. Custom uploaded / linked audio track
+    if (this.customAudioUrl && this.audioEl) {
+      if (
+        this.canAttachAnalyser(this.customAudioUrl) &&
+        !this.mediaSourceConnected &&
+        this.ensureContext() &&
+        this.ctx &&
+        this.analyser
+      ) {
+        try {
+          this.mediaSourceNode = this.ctx.createMediaElementSource(this.audioEl);
+          this.mediaSourceNode.connect(this.analyser);
+          this.mediaSourceConnected = true;
+        } catch {
+          // Proceed with direct HTMLAudioElement playback if analyser hook fails
+        }
+      }
+
+      if (this.ctx && this.ctx.state === 'suspended') {
+        try {
+          await this.ctx.resume();
+        } catch {
+          // Ignore resume errors
+        }
+      }
+
+      this.playing = true;
+      try {
+        await this.audioEl.play();
+      } catch {
+        // Browser may block autoplay before gesture; keep visual playback state clean
+      }
+      return true;
+    }
+
+    // 2. Default synthesized romantic wedding melody
     if (!this.ensureContext() || !this.ctx || !this.masterGain) {
       this.playing = true;
       return true;
@@ -134,6 +248,13 @@ export class AmbientWeddingAudio {
     if (this.timerId !== null) {
       window.clearTimeout(this.timerId);
       this.timerId = null;
+    }
+    if (this.audioEl) {
+      try {
+        this.audioEl.pause();
+      } catch {
+        // Ignore pause errors
+      }
     }
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -184,6 +305,8 @@ export class AmbientWeddingAudio {
 
   public dispose(): void {
     this.pause();
+    this.cleanupCustomAudioElement();
+    this.customAudioUrl = null;
     if (this.ctx) {
       this.ctx.close().catch(() => {});
       this.ctx = null;

@@ -1,18 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CalendarPlus,
-  Check,
-  Copy,
-  ExternalLink,
-  MapPin,
-  Minus,
-  Navigation,
-  Plus,
-  X,
-} from 'lucide-react';
+import { Check, Copy, MapPin, Navigation, X } from 'lucide-react';
 import { WeddingEventConfig } from '../data/weddingConfig';
 import {
-  buildCalendarLinks,
   calculateCountdown,
   CountdownParts,
   toPersianDigits,
@@ -31,7 +20,7 @@ interface CeremonyModalProps {
   config: WeddingEventConfig;
   open: boolean;
   onClose: () => void;
-  savedEntries: SavedRsvpEntry[];
+  hasSubmitted: boolean;
   onSaveEntry: (entry: SavedRsvpEntry) => Promise<void> | void;
 }
 
@@ -101,75 +90,25 @@ function AnimatedSuccessCheck({ accentColor }: { accentColor: string }) {
   );
 }
 
-/** Stylized Tehran Azadi Square map matching ref-details-1.png with interactive zoom */
-function AzadiVenueMap({ zoom }: { zoom: number }) {
-  return (
-    <div className="relative h-[196px] w-full overflow-hidden rounded-xl border border-[#e5e2dc] bg-[#e9e8dc]">
-      <svg
-        viewBox="0 0 420 220"
-        preserveAspectRatio="xMidYMid slice"
-        style={{
-          transform: `scale(${zoom})`,
-          transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-        className="h-full w-full"
-      >
-        {/* Urban base blocks */}
-        <rect width="420" height="220" fill="#efeee4" />
-        {/* Surrounding green park patches */}
-        <ellipse cx="210" cy="120" rx="154" ry="86" fill="#d4ebae" />
-        <ellipse cx="210" cy="120" rx="126" ry="67" fill="#bfe28f" />
-        <ellipse cx="210" cy="120" rx="84" ry="44" fill="#c7e69b" />
-        <path d="M292 0 L344 0 L328 52 L282 40 Z" fill="#cbe59e" />
-        <path d="M0 165 L68 175 L55 220 L0 220 Z" fill="#cbe59e" />
-        {/* Azadi inner plaza paths */}
-        <circle cx="210" cy="120" r="22" fill="#e9e4d5" stroke="#d4cdb9" strokeWidth="1.5" />
-        <line x1="126" y1="120" x2="294" y2="120" stroke="#e4dfcf" strokeWidth="4" strokeDasharray="6 4" />
-        {/* Major highways / yellow roads */}
-        <ellipse cx="210" cy="120" rx="144" ry="80" fill="none" stroke="#f7e38b" strokeWidth="11" />
-        <ellipse cx="210" cy="120" rx="144" ry="80" fill="none" stroke="#e6cd6d" strokeWidth="1.2" />
-        {/* North-South Mohammad Ali Jenah & Saeidi */}
-        <path d="M204 0 L204 42" stroke="#f7e38b" strokeWidth="13" />
-        <path d="M216 0 L216 42" stroke="#f7e38b" strokeWidth="8" />
-        <path d="M210 198 L210 220" stroke="#f7e38b" strokeWidth="14" />
-        {/* East-West Azadi & Karaj Expressway */}
-        <path d="M0 116 L68 116" stroke="#f7e38b" strokeWidth="12" />
-        <path d="M352 116 L420 116" stroke="#f7e38b" strokeWidth="12" />
-        {/* Ramps */}
-        <path d="M325 38 Q365 72 376 116" fill="none" stroke="#f7e38b" strokeWidth="7" />
-        <path d="M95 38 Q55 72 44 116" fill="none" stroke="#f7e38b" strokeWidth="7" />
-        <path d="M340 168 Q378 168 420 176" fill="none" stroke="#f7e38b" strokeWidth="9" />
-        {/* Street labels in Persian matching ref-details-1.png */}
-        <text x="155" y="22" fontSize="10" fill="#6b685e" fontFamily="Vazirmatn, sans-serif">
-          بزرگراه محمدعلی جناح
-        </text>
-        <text x="290" y="64" fontSize="10" fill="#6b685e" fontFamily="Vazirmatn, sans-serif">
-          میدان آزادی
-        </text>
-        <text x="68" y="148" fontSize="10" fill="#6b685e" fontFamily="Vazirmatn, sans-serif">
-          میدان آزادی
-        </text>
-        <text x="355" y="172" fontSize="10" fill="#6b685e" fontFamily="Vazirmatn, sans-serif">
-          خیابان آزادی
-        </text>
-        <text x="364" y="212" fontSize="10" fill="#6b685e" fontFamily="Vazirmatn, sans-serif">
-          میدان آزادی
-        </text>
-      </svg>
+/** Live embedded Google Map centered on the ceremony coordinates */
+function GoogleVenueMap({ lat, lng, address }: { lat: number; lng: number; address: string }) {
+  const safeLat = Number.isFinite(lat) ? lat : 35.69979;
+  const safeLng = Number.isFinite(lng) ? lng : 51.33798;
+  const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
+    `${safeLat},${safeLng}`
+  )}&hl=fa&z=16&output=embed`;
 
-      {/* Center Magenta Map Pin matching ref-details-1.png */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[82%]"
-      >
-        <svg width="36" height="44" viewBox="0 0 36 44" fill="none" className="drop-shadow-[0_4px_6px_rgba(0,0,0,0.28)]">
-          <path
-            d="M18 2C9.716 2 3 8.716 3 17C3 28.25 18 42 18 42C18 42 33 28.25 33 17C33 8.716 26.284 2 18 2Z"
-            fill="#a60a57"
-          />
-          <circle cx="18" cy="16.5" r="5.5" fill="#ffffff" />
-        </svg>
-      </div>
+  return (
+    <div className="relative h-[220px] w-full overflow-hidden rounded-xl border border-[#e5e2dc] bg-[#efeee9]">
+      <iframe
+        title={`نقشه گوگل: ${address}`}
+        src={embedSrc}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        data-testid="google-venue-map"
+        className="h-full w-full border-0"
+        allowFullScreen
+      />
     </div>
   );
 }
@@ -178,17 +117,15 @@ export function CeremonyModal({
   config,
   open,
   onClose,
-  savedEntries,
+  hasSubmitted,
   onSaveEntry,
 }: CeremonyModalProps) {
   const { detailsModal } = config;
   const targetDate = useMemo(() => new Date(detailsModal.eventTargetIso), [detailsModal.eventTargetIso]);
 
   const [countdown, setCountdown] = useState<CountdownParts>(() => calculateCountdown(targetDate));
-  const [calendarMenuOpen, setCalendarMenuOpen] = useState(false);
   const [routingOpen, setRoutingOpen] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
-  const [mapZoom, setMapZoom] = useState(1);
 
   // Form states
   const [guestName, setGuestName] = useState('');
@@ -220,31 +157,6 @@ export function CeremonyModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  const calendarLinks = useMemo(
-    () =>
-      buildCalendarLinks({
-        title: `${config.title} - ${config.persianBack.coupleNames}`,
-        description: `${detailsModal.welcomeLine1}\n${detailsModal.welcomeLine2}`,
-        location: detailsModal.address,
-        startDate: targetDate,
-        durationHours: detailsModal.eventDurationHours,
-      }),
-    [config.title, config.persianBack.coupleNames, detailsModal, targetDate]
-  );
-
-  const handleDownloadIcs = () => {
-    const blob = new Blob([calendarLinks.icsContent], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'wedding-invitation.ics';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    setCalendarMenuOpen(false);
-  };
-
   const handleCopyAddress = async () => {
     try {
       await navigator.clipboard.writeText(detailsModal.address);
@@ -255,9 +167,11 @@ export function CeremonyModal({
     window.setTimeout(() => setCopiedAddress(false), 2000);
   };
 
+  const isAlreadySubmitted = hasSubmitted || submittedSuccess;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || isAlreadySubmitted) return;
     const validation = validateRsvpForm({ guestName, attendance, memorialMessage });
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -286,14 +200,6 @@ export function CeremonyModal({
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleResetForm = () => {
-    setGuestName('');
-    setAttendance(null);
-    setMemorialMessage('');
-    setErrors({});
-    setSubmittedSuccess(false);
   };
 
   if (!open) return null;
@@ -378,91 +284,15 @@ export function CeremonyModal({
                 </div>
               ))}
             </div>
-
-            {/* Add to Calendar trigger + dropdown */}
-            <div className="relative mt-5 inline-block">
-              <button
-                type="button"
-                onClick={() => setCalendarMenuOpen((prev) => !prev)}
-                aria-expanded={calendarMenuOpen}
-                data-testid="add-to-calendar-btn"
-                className="inline-flex cursor-pointer items-center gap-2 border-b border-[#55504c] pb-0.5 text-[14px] font-medium text-[#4a4541] transition-colors hover:text-[#8cb68d]"
-              >
-                <CalendarPlus className="h-4 w-4" />
-                <span>افزودن به تقویم</span>
-              </button>
-
-              {calendarMenuOpen && (
-                <div className="mt-3 flex flex-col gap-1.5 rounded-xl border border-[#e7e4de] bg-[#faf9f7] p-2 text-right shadow-md">
-                  <a
-                    href={calendarLinks.googleUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-[#3d3935] transition-colors hover:bg-white"
-                  >
-                    <span>یادآوری در تقویم گوگل</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-[#8a837b]" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handleDownloadIcs}
-                    className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-right text-[13px] font-medium text-[#3d3935] transition-colors hover:bg-white"
-                  >
-                    <span>یادآوری در تقویم اپل (ICS)</span>
-                    <CalendarPlus className="h-3.5 w-3.5 text-[#8a837b]" />
-                  </button>
-                  <a
-                    href={calendarLinks.outlookUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-[#3d3935] transition-colors hover:bg-white"
-                  >
-                    <span>یادآوری در تقویم اوت‌لوک</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-[#8a837b]" />
-                  </a>
-                  <a
-                    href={calendarLinks.yahooUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-[#3d3935] transition-colors hover:bg-white"
-                  >
-                    <span>یادآوری در تقویم یاهو</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-[#8a837b]" />
-                  </a>
-                </div>
-              )}
-            </div>
           </section>
 
           {/* Location Map Section */}
           <section aria-label={detailsModal.locationTitle} className="mt-9">
-            <h3 className="mb-4 text-[16px] font-bold text-[#4a4541]">
+            <h3 className="mb-4 text-[16px] font-bold opacity-90">
               {detailsModal.locationTitle}
             </h3>
 
-            <div className="relative">
-              <AzadiVenueMap zoom={mapZoom} />
-
-              {/* Map Zoom Controls */}
-              <div className="absolute left-2.5 top-2.5 flex flex-col overflow-hidden rounded-lg border border-[#dedad3] bg-white/95 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setMapZoom((z) => Math.min(1.6, Number((z + 0.2).toFixed(1))))}
-                  aria-label="بزرگنمایی نقشه"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center text-[#4a4541] hover:bg-[#f3f1ee]"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapZoom((z) => Math.max(1, Number((z - 0.2).toFixed(1))))}
-                  aria-label="کوچک‌نمایی نقشه"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center border-t border-[#e8e5df] text-[#4a4541] hover:bg-[#f3f1ee]"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            <GoogleVenueMap lat={lat} lng={lng} address={detailsModal.address} />
 
             {/* Address & Routing Action */}
             <div className="mt-3.5 flex flex-col items-center gap-2.5">
@@ -532,8 +362,8 @@ export function CeremonyModal({
 
           <HeartFlourishDivider color={config.theme.modalDivider} />
 
-          {/* RSVP & Memorial Form OR Success Confirmation */}
-          {submittedSuccess ? (
+          {/* RSVP & Memorial Form OR Permanent Single-Submission Confirmation */}
+          {isAlreadySubmitted ? (
             <div data-testid="rsvp-success" className="py-6 text-center">
               <AnimatedSuccessCheck accentColor={config.theme.modalAccent} />
               <p className="mt-4 text-[17px] font-bold" style={{ color: config.theme.modalText }}>
@@ -542,17 +372,6 @@ export function CeremonyModal({
               <p className="mt-1.5 text-[13.5px] opacity-75">
                 از همراهی و پیام پرمهر شما سپاسگزاریم
               </p>
-              <button
-                type="button"
-                onClick={handleResetForm}
-                style={{
-                  borderColor: config.theme.modalAccent,
-                  color: config.theme.modalAccent,
-                }}
-                className="mt-5 inline-flex cursor-pointer items-center justify-center rounded-full border px-5 py-2 text-[13.5px] font-semibold transition-colors hover:bg-black/5"
-              >
-                {detailsModal.submitNewLabel}
-              </button>
             </div>
           ) : (
             <form id="rsvp-form" onSubmit={handleSubmit} noValidate className="space-y-6 text-right">
@@ -701,40 +520,10 @@ export function CeremonyModal({
               <DotLineDivider color={config.theme.modalDivider} />
             </form>
           )}
-
-          {/* Persisted Guestbook / RSVP Submissions */}
-          {savedEntries.length > 0 && (
-            <section aria-label="پاسخ‌های ثبت‌شده" className="mt-4 border-t border-[#f0ede9] pt-5 text-right">
-              <div className="mb-3 flex items-center justify-between text-[13px] text-[#6d6761]">
-                <span className="font-semibold text-[#45403c]">پاسخ‌های ثبت‌شده شما</span>
-                <span className="tabular-nums">{toPersianDigits(savedEntries.length)} مورد</span>
-              </div>
-              <ul className="space-y-2.5" data-testid="saved-rsvp-list">
-                {savedEntries.map((item) => (
-                  <li
-                    key={item.id}
-                    className="rounded-lg bg-[#f8f7f5] px-3.5 py-3 text-[13px]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#35312e]">{item.guestName}</span>
-                      <span className="text-[12px] text-[#6f6962]">
-                        {item.attendance === 'yes' ? 'شرکت می‌کند' : 'شرکت نمی‌کند'} · {item.submittedAt}
-                      </span>
-                    </div>
-                    {item.memorialMessage && (
-                      <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#5c5650]">
-                        {item.memorialMessage}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
 
         {/* Floating Bottom Submit Button */}
-        {!submittedSuccess && (
+        {!isAlreadySubmitted && (
           <div
             style={{
               background: `linear-gradient(to top, ${config.theme.modalBg} 30%, ${config.theme.modalBg}eb 70%, transparent 100%)`,

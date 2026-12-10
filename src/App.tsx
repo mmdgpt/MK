@@ -7,6 +7,7 @@ import { EnvelopePhase, EnvelopeScene } from './components/EnvelopeScene';
 import { SparkleOverlay } from './components/SparkleOverlay';
 import { WEDDING_CONFIG, WeddingEventConfig } from './data/weddingConfig';
 import { submitGuestRsvp, subscribeInvitationConfig } from './lib/invitationStore';
+import { InvitationMediaBundle, subscribeInvitationMedia } from './lib/mediaStore';
 import { isAdminAccessLocation } from './utils/adminRouting';
 import { AmbientWeddingAudio } from './utils/ambientAudio';
 import { computeStageDimensions, StageDimensions } from './utils/countdown';
@@ -31,6 +32,10 @@ function PublicInvitationView() {
   }, []);
 
   const [config, setConfig] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
+  const [media, setMedia] = useState<InvitationMediaBundle>({
+    music: { mode: 'default', url: null, name: 'ملودی رمانتیک پیش‌فرض', mimeType: '' },
+    fonts: [],
+  });
   const [phase, setPhase] = useState<EnvelopePhase>(autostart ? 'open' : 'closed');
   const [envelopeFlipped, setEnvelopeFlipped] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
@@ -74,6 +79,18 @@ function PublicInvitationView() {
       setConfig(nextConfig);
     });
   }, []);
+
+  // Live Firestore custom media subscription (background music + uploaded fonts)
+  useEffect(() => {
+    return subscribeInvitationMedia((nextMedia) => {
+      setMedia(nextMedia);
+    });
+  }, []);
+
+  // Sync custom background music track to audio engine
+  useEffect(() => {
+    audioRef.current?.setCustomAudioSource(media.music.url);
+  }, [media.music.url]);
 
   // Sync browser document title with live invitation title
   useEffect(() => {
@@ -212,30 +229,36 @@ function PublicInvitationView() {
     }
   }, []);
 
-  const handleSaveRsvp = useCallback(async (entry: SavedRsvpEntry) => {
-    let persistedId = entry.id;
-    try {
-      persistedId = await submitGuestRsvp({
-        guestName: entry.guestName,
-        attendance: entry.attendance,
-        memorialMessage: entry.memorialMessage,
-        submittedTimeLabel: entry.submittedAt,
-      });
-    } catch {
-      // Keep guest's local submission visible even if offline
-    }
+  const hasSubmittedRsvp = savedEntries.length > 0;
 
-    const storedEntry: SavedRsvpEntry = { ...entry, id: persistedId };
-    setSavedEntries((prev) => {
-      const next = [storedEntry, ...prev];
+  const handleSaveRsvp = useCallback(
+    async (entry: SavedRsvpEntry) => {
+      if (hasSubmittedRsvp) return;
+      let persistedId = entry.id;
       try {
-        window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
+        persistedId = await submitGuestRsvp({
+          guestName: entry.guestName,
+          attendance: entry.attendance,
+          memorialMessage: entry.memorialMessage,
+          submittedTimeLabel: entry.submittedAt,
+        });
       } catch {
-        // Ignore storage quota errors
+        // Keep guest's local submission lock active even if offline
       }
-      return next;
-    });
-  }, []);
+
+      const storedEntry: SavedRsvpEntry = { ...entry, id: persistedId };
+      setSavedEntries((prev) => {
+        const next = [storedEntry, ...prev];
+        try {
+          window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [hasSubmittedRsvp]
+  );
 
   const isOpen = phase === 'open';
 
@@ -273,6 +296,7 @@ function PublicInvitationView() {
           phase={phase}
           envelopeFlipped={envelopeFlipped}
           cardFlipped={cardFlipped}
+          customFonts={media.fonts}
           onOpenEnvelope={handleOpenEnvelope}
           onCloseEnvelope={handleCloseEnvelope}
           onFlipCard={handleFlipControl}
@@ -311,7 +335,7 @@ function PublicInvitationView() {
         config={config}
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        savedEntries={savedEntries}
+        hasSubmitted={hasSubmittedRsvp}
         onSaveEntry={handleSaveRsvp}
       />
     </main>

@@ -151,14 +151,14 @@ export async function submitGuestRsvp(input: {
 }
 
 /**
- * Fetches up to 100 most recent guest RSVPs for the authenticated Admin Panel.
+ * Fetches recent guest RSVPs for the authenticated Admin Panel (default 100, up to 500 for backups).
  */
-export async function fetchAdminRsvps(): Promise<AdminRsvpRecord[]> {
+export async function fetchAdminRsvps(maxLimit = 100): Promise<AdminRsvpRecord[]> {
   try {
     const q = query(
       collection(db, 'invitations', 'main', 'rsvps'),
       orderBy('createdAt', 'desc'),
-      limit(100)
+      limit(maxLimit)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => {

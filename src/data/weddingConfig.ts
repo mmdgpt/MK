@@ -75,7 +75,82 @@ export interface WeddingEventConfig {
     persianCardBgImage: string;
     englishCardBgImage: string;
   };
+  textLayout: CardTextLayout;
 }
+
+export type TextBlockId =
+  | 'p_bismillah'
+  | 'p_couple'
+  | 'p_family'
+  | 'p_poem'
+  | 'p_note'
+  | 'p_schedule'
+  | 'e_dateRibbon'
+  | 'e_kicker'
+  | 'e_names'
+  | 'e_fullDate'
+  | 'e_address';
+
+export interface TextLayoutStyle {
+  x: number;
+  y: number;
+  fontScale: number;
+  fontId: string;
+}
+
+export type CardTextLayout = Record<TextBlockId, TextLayoutStyle>;
+
+export const TEXT_BLOCK_IDS: TextBlockId[] = [
+  'p_bismillah',
+  'p_couple',
+  'p_family',
+  'p_poem',
+  'p_note',
+  'p_schedule',
+  'e_dateRibbon',
+  'e_kicker',
+  'e_names',
+  'e_fullDate',
+  'e_address',
+];
+
+export const DEFAULT_TEXT_LAYOUT: CardTextLayout = {
+  p_bismillah: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  p_couple: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  p_family: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  p_poem: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  p_note: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  p_schedule: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  e_dateRibbon: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  e_kicker: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  e_names: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  e_fullDate: { x: 0, y: 0, fontScale: 1, fontId: '' },
+  e_address: { x: 0, y: 0, fontScale: 1, fontId: '' },
+};
+
+export interface BuiltinFontOption {
+  id: string;
+  label: string;
+  family: string;
+}
+
+export const BUILTIN_FONTS: BuiltinFontOption[] = [
+  { id: '', label: 'فونت پیش‌فرض این بخش', family: '' },
+  {
+    id: 'builtin_nastaliq',
+    label: 'خوشنویسی نستعلیق (پیش‌فرض شعر و نام)',
+    family: "'IranNastaliq', 'Gulzar', 'Vazirmatn', serif",
+  },
+  { id: 'builtin_vazirmatn', label: 'وزیرمتن (ساده و خوانا)', family: "'Vazirmatn', sans-serif" },
+  { id: 'builtin_lalezar', label: 'لاله‌زار (تیتر ضخیم فارسی)', family: "'Lalezar', 'Vazirmatn', sans-serif" },
+  { id: 'builtin_amiri', label: 'امیری / نسخ کلاسیک', family: "'Amiri', 'Vazirmatn', serif" },
+  { id: 'builtin_great_vibes', label: 'Great Vibes (دست‌نویس لاتین)', family: "'Great Vibes', cursive" },
+  {
+    id: 'builtin_cormorant',
+    label: 'Cormorant Garamond (کلاسیک لاتین)',
+    family: "'Cormorant Garamond', Georgia, serif",
+  },
+];
 
 export const WEDDING_CONFIG: WeddingEventConfig = {
   title: 'کارت دعوت عروسی طرح گل شیپوری',
@@ -153,6 +228,19 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     goldenWaxSeal: '/src/assets/images/golden_wax_seal_1796879309581.jpg',
     persianCardBgImage: '/assets/aistudio/Gemini_Generated_Image_83t12c83t12c83t1_fac634bd.jpeg',
     englishCardBgImage: '/assets/aistudio/Gemini_Generated_Image_odqahqodqahqodqa_60c5bf2b.jpeg',
+  },
+  textLayout: {
+    p_bismillah: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    p_couple: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    p_family: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    p_poem: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    p_note: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    p_schedule: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    e_dateRibbon: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    e_kicker: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    e_names: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    e_fullDate: { x: 0, y: 0, fontScale: 1, fontId: '' },
+    e_address: { x: 0, y: 0, fontScale: 1, fontId: '' },
   },
 };
 

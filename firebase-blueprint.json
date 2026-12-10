@@ -31,6 +31,10 @@
           "type": "object",
           "description": "8 customizable image URLs or compressed data URLs for backdrop, envelope textures, florals, wax seal, and front/back card backgrounds."
         },
+        "textLayout": {
+          "type": "object",
+          "description": "Per-block x/y offsets, font scale, and font ID for the 11 movable text blocks on the Persian front and English back of the card."
+        },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -73,12 +77,35 @@
         "addedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "addedAt"]
+    },
+    "InvitationMedia": {
+      "title": "InvitationMedia",
+      "description": "Uploaded custom background music tracks and custom webfont files (metadata and base64 chunks).",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "maxLength": 32 },
+        "mode": { "type": "string", "maxLength": 32 },
+        "url": { "type": "string", "maxLength": 2000 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 120 },
+        "family": { "type": "string", "maxLength": 80 },
+        "chunkCount": { "type": "number" },
+        "data": { "type": "string" },
+        "index": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
     "/invitations/{invitationId}": {
       "schema": { "$ref": "#/entities/InvitationSettings" },
       "description": "Publicly readable wedding invitation document (main), writable only by verified admins."
+    },
+    "/invitations/{invitationId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/InvitationMedia" },
+      "description": "Publicly readable custom background music and uploaded font files, writable only by verified admins."
     },
     "/invitations/{invitationId}/rsvps/{rsvpId}": {
       "schema": { "$ref": "#/entities/RsvpEntry" },
