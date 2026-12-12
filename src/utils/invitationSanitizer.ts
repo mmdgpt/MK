@@ -344,6 +344,8 @@ export function mergeInvitationWithDefaults(
         true
       ),
     },
-    textLayout: sanitizeTextLayout(remote.textLayout),
+    textLayout: remote.textLayout
+      ? sanitizeTextLayout(remote.textLayout)
+      : structuredClone(def.textLayout),
   };
 }

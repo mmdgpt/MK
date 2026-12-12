@@ -224,7 +224,7 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     parchmentMarble: '/src/assets/images/parchment_marble_tex_1796879307100.jpg',
     champagneLining: '/src/assets/images/champagne_satin_lining_1796879309479.jpg',
     callaLily: '/src/assets/images/calla_lily_watercolor_1796879307062.jpg',
-    whiteOrchid: '/src/assets/images/white_orchid_watercolor_1796879309414.jpg',
+    whiteOrchid: '',
     goldenWaxSeal: '/src/assets/images/golden_wax_seal_1796879309581.jpg',
     persianCardBgImage: '/assets/aistudio/Gemini_Generated_Image_83t12c83t12c83t1_fac634bd.jpeg',
     englishCardBgImage: '/assets/aistudio/Gemini_Generated_Image_odqahqodqahqodqa_60c5bf2b.jpeg',
@@ -243,6 +243,8 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     e_address: { x: 95, y: 0, fontScale: 1.5, fontId: '' },
   },
 };
+
+export const DEFAULT_CONFIG_SYNCED_AT_MS = Date.parse('2026-12-11T11:36:13.866Z');
 
 export interface ThemePreset {
   id: string;

@@ -13,7 +13,9 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { OWNER_ADMIN_EMAIL, WEDDING_CONFIG, WeddingEventConfig } from '../data/weddingConfig';
+import { decodeFirestoreRestDocument } from '../utils/firestoreRest';
 import {
   mergeInvitationWithDefaults,
   sanitizeInvitationForFirestore,
@@ -32,17 +34,47 @@ export interface AdminRsvpRecord {
   createdAtMs: number | null;
 }
 
+async function fetchInvitationConfigViaRest(): Promise<WeddingEventConfig | null> {
+  if (typeof fetch === 'undefined') return null;
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseConfig.projectId
+  )}/databases/${encodeURIComponent(
+    firebaseConfig.firestoreDatabaseId
+  )}/documents/invitations/main`;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const raw = await res.json();
+    const decoded = decodeFirestoreRestDocument(raw);
+    if (!decoded) return null;
+    return mergeInvitationWithDefaults(decoded);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Live-subscribes to the single public invitation document (`invitations/main`).
- * Falls back cleanly to default `WEDDING_CONFIG` if not yet published by admin.
+ * Runs a fast one-shot HTTPS REST fetch in parallel with Firestore's realtime listener
+ * so guests on any phone or network immediately see the latest Admin Panel settings.
  */
 export function subscribeInvitationConfig(
   onConfig: (config: WeddingEventConfig, hasRemoteDoc: boolean) => void
 ): () => void {
+  let disposed = false;
+  let receivedRealtimeSnapshot = false;
+
+  void fetchInvitationConfigViaRest().then((restConfig) => {
+    if (!disposed && !receivedRealtimeSnapshot && restConfig) {
+      onConfig(restConfig, true);
+    }
+  });
+
   const ref = doc(db, 'invitations', 'main');
-  return onSnapshot(
+  const unsub = onSnapshot(
     ref,
     (snap) => {
+      receivedRealtimeSnapshot = true;
       if (snap.exists()) {
         onConfig(mergeInvitationWithDefaults(snap.data()), true);
       } else {
@@ -54,10 +86,15 @@ export function subscribeInvitationConfig(
       try {
         handleFirestoreError(error, OperationType.GET, INVITATION_DOC_PATH);
       } catch {
-        onConfig(structuredClone(WEDDING_CONFIG), false);
+        // Keep current config (either REST-fetched or built-in synced defaults)
       }
     }
   );
+
+  return () => {
+    disposed = true;
+    unsub();
+  };
 }
 
 /**

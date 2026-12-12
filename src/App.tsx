@@ -5,7 +5,11 @@ import { BottomControls } from './components/BottomControls';
 import { CeremonyModal, SavedRsvpEntry } from './components/CeremonyModal';
 import { EnvelopePhase, EnvelopeScene } from './components/EnvelopeScene';
 import { SparkleOverlay } from './components/SparkleOverlay';
-import { WEDDING_CONFIG, WeddingEventConfig } from './data/weddingConfig';
+import {
+  DEFAULT_CONFIG_SYNCED_AT_MS,
+  WEDDING_CONFIG,
+  WeddingEventConfig,
+} from './data/weddingConfig';
 import { submitGuestRsvp, subscribeInvitationConfig } from './lib/invitationStore';
 import { InvitationMediaBundle, subscribeInvitationMedia } from './lib/mediaStore';
 import { isAdminAccessLocation } from './utils/adminRouting';
@@ -14,17 +18,24 @@ import { computeStageDimensions, StageDimensions } from './utils/countdown';
 import { mergeInvitationWithDefaults } from './utils/invitationSanitizer';
 
 const RSVP_STORAGE_KEY = 'echinacea_wedding_rsvp_entries_v1';
-const CONFIG_CACHE_KEY = 'echinacea_wedding_config_cache_v1';
+const CONFIG_CACHE_KEY = 'echinacea_wedding_config_cache_v2';
 
 function loadCachedConfig(): WeddingEventConfig {
   try {
     const raw = window.localStorage.getItem(CONFIG_CACHE_KEY);
     if (!raw) return structuredClone(WEDDING_CONFIG);
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const parsed = JSON.parse(raw) as { cachedAt?: number; config?: Record<string, unknown> };
+    if (
+      !parsed?.config ||
+      typeof parsed.cachedAt !== 'number' ||
+      parsed.cachedAt < DEFAULT_CONFIG_SYNCED_AT_MS
+    ) {
+      return structuredClone(WEDDING_CONFIG);
+    }
     return mergeInvitationWithDefaults({
-      ...parsed,
-      persianFront: parsed.persianFront ?? parsed.persianBack,
-      englishBack: parsed.englishBack ?? parsed.englishFront,
+      ...parsed.config,
+      persianFront: parsed.config.persianFront ?? parsed.config.persianBack,
+      englishBack: parsed.config.englishBack ?? parsed.config.englishFront,
     });
   } catch {
     return structuredClone(WEDDING_CONFIG);
@@ -84,7 +95,10 @@ function PublicInvitationView() {
       setConfig(nextConfig);
       if (hasRemoteDoc) {
         try {
-          window.localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(nextConfig));
+          window.localStorage.setItem(
+            CONFIG_CACHE_KEY,
+            JSON.stringify({ cachedAt: Date.now(), config: nextConfig })
+          );
         } catch {
           // Ignore storage quota errors
         }
