@@ -4,7 +4,9 @@ import { getPublicInvitationUrl, isAdminAccessLocation } from './adminRouting';
 import {
   mergeInvitationWithDefaults,
   parseGoogleMapsCoordinates,
+  resolveNavigationButtons,
   sanitizeInvitationForFirestore,
+  sanitizeNavigationUrl,
   sanitizeTextLayout,
 } from './invitationSanitizer';
 import { WEDDING_CONFIG } from '../data/weddingConfig';
@@ -242,4 +244,40 @@ describe('invitationSanitizer', () => {
     assert.equal(parseGoogleMapsCoordinates('not a map link'), null);
     assert.equal(parseGoogleMapsCoordinates('95.0, 200.0'), null);
   });
+
+  it('sanitizes custom navigation URLs and resolves 3 navigation slots with safe coordinate fallbacks', () => {
+    assert.equal(
+      sanitizeNavigationUrl('https://maps.app.goo.gl/abc123'),
+      'https://maps.app.goo.gl/abc123'
+    );
+    assert.equal(sanitizeNavigationUrl('nshn.ir/my-venue'), 'https://nshn.ir/my-venue');
+    assert.equal(sanitizeNavigationUrl('javascript:alert(1)'), '');
+    assert.equal(sanitizeNavigationUrl('data:text/html,<script>'), '');
+
+    const mutated = structuredClone(WEDDING_CONFIG);
+    mutated.detailsModal.navigationLinks = [
+      { label: 'رستوران لطفی', url: 'https://maps.app.goo.gl/lotfi' },
+      { label: 'باغ مراسم', url: 'nshn.ir/bagh123' },
+      { label: 'بلد', url: '' },
+    ];
+    const payload = sanitizeInvitationForFirestore(mutated, 'uid_owner_123');
+    assert.equal(Object.keys(payload.detailsModal).length, 19);
+    assert.deepEqual(payload.detailsModal.navigationLinks, [
+      { label: 'رستوران لطفی', url: 'https://maps.app.goo.gl/lotfi' },
+      { label: 'باغ مراسم', url: 'https://nshn.ir/bagh123' },
+      { label: 'بلد', url: '' },
+    ]);
+
+    const buttons = resolveNavigationButtons(payload.detailsModal.navigationLinks, [32.3653, 48.407876]);
+    assert.equal(buttons.length, 3);
+    assert.equal(buttons[0].label, 'رستوران لطفی');
+    assert.equal(buttons[0].href, 'https://maps.app.goo.gl/lotfi');
+    assert.equal(buttons[0].isCustom, true);
+    assert.equal(buttons[1].href, 'https://nshn.ir/bagh123');
+    assert.equal(buttons[1].isCustom, true);
+    assert.equal(buttons[2].label, 'بلد');
+    assert.equal(buttons[2].href, 'https://balad.ir/location?latitude=32.3653&longitude=48.407876&zoom=16');
+    assert.equal(buttons[2].isCustom, false);
+  });
 });
+

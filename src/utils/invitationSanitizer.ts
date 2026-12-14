@@ -1,6 +1,7 @@
 import {
   CardTextLayout,
   DEFAULT_TEXT_LAYOUT,
+  NavigationLinkSlot,
   TEXT_BLOCK_IDS,
   TextLayoutStyle,
   WEDDING_CONFIG,
@@ -60,6 +61,101 @@ export function sanitizeAssetUrl(val: unknown, fallback: string, allowEmpty = fa
     return trimmed;
   }
   return fallback;
+}
+
+const MAX_NAV_URL_LENGTH = 600;
+const BARE_DOMAIN_RE = /^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?:[/?#].*)?$/;
+
+/**
+ * Sanitizes an external navigation URL (Google Maps, Neshan, Balad, Waze, etc.).
+ * Allows https:// and http:// URLs, auto-prepends https:// for bare domains (e.g. nshn.ir/abc),
+ * and strictly rejects unsafe schemes (javascript:, data:, vbscript:, file:).
+ */
+export function sanitizeNavigationUrl(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > MAX_NAV_URL_LENGTH) return '';
+
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('https://') || lower.startsWith('http://')) {
+    return trimmed;
+  }
+
+  // Reject any explicit non-http(s) scheme (javascript:, data:, mailto:, ftp:, etc.)
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return '';
+  }
+
+  if (BARE_DOMAIN_RE.test(trimmed)) {
+    const prefixed = `https://${trimmed}`;
+    return prefixed.length <= MAX_NAV_URL_LENGTH ? prefixed : '';
+  }
+
+  return '';
+}
+
+export function sanitizeNavigationLinks(
+  raw: unknown
+): [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot] {
+  const defaults = WEDDING_CONFIG.detailsModal.navigationLinks;
+  const list = Array.isArray(raw) ? raw : [];
+  const slots = [0, 1, 2].map((idx) => {
+    const def = defaults[idx];
+    const item = list[idx];
+    if (!item || typeof item !== 'object') {
+      return { label: def.label, url: '' };
+    }
+    const obj = item as Partial<NavigationLinkSlot>;
+    const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 60) : def.label;
+    const url = sanitizeNavigationUrl(obj.url);
+    return { label, url };
+  });
+  return slots as [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
+}
+
+export interface ResolvedNavigationButton {
+  index: number;
+  label: string;
+  href: string;
+  isCustom: boolean;
+}
+
+/**
+ * Resolves the 3 configurable navigation slots into clickable guest buttons.
+ * Uses the admin's pasted URL whenever set; falls back to coordinate-based Google Maps / Neshan / Balad
+ * URLs if a slot has a label but its URL was left empty.
+ */
+export function resolveNavigationButtons(
+  navigationLinks: readonly NavigationLinkSlot[] | undefined,
+  coordinates: [number, number]
+): ResolvedNavigationButton[] {
+  const [lat, lng] = coordinates;
+  const safeLat = Number.isFinite(lat) ? lat : WEDDING_CONFIG.detailsModal.coordinates[0];
+  const safeLng = Number.isFinite(lng) ? lng : WEDDING_CONFIG.detailsModal.coordinates[1];
+  const fallbackUrls = [
+    `https://www.google.com/maps/dir/?api=1&destination=${safeLat},${safeLng}`,
+    `https://neshan.org/maps/@${safeLat},${safeLng},16z`,
+    `https://balad.ir/location?latitude=${safeLat}&longitude=${safeLng}&zoom=16`,
+  ];
+  const fallbackLabels = ['گوگل‌مپ', 'نشان', 'بلد'];
+
+  const sanitized = sanitizeNavigationLinks(navigationLinks);
+  const resolved: ResolvedNavigationButton[] = [];
+
+  for (let i = 0; i < 3; i += 1) {
+    const slot = sanitized[i];
+    const hasCustomUrl = Boolean(slot.url);
+    const label = slot.label || (hasCustomUrl ? fallbackLabels[i] : '');
+    if (!label && !hasCustomUrl) continue;
+    resolved.push({
+      index: i,
+      label: label || fallbackLabels[i],
+      href: hasCustomUrl ? slot.url : fallbackUrls[i],
+      isCustom: hasCustomUrl,
+    });
+  }
+
+  return resolved;
 }
 
 export function sanitizeTextLayout(raw: unknown): CardTextLayout {
@@ -181,6 +277,7 @@ export function sanitizeInvitationForFirestore(
       locationTitle: clampString(dm.locationTitle, def.detailsModal.locationTitle, 0, 80),
       address: clampString(dm.address, def.detailsModal.address, 0, 300),
       coordinates: [lat, lng],
+      navigationLinks: sanitizeNavigationLinks(dm.navigationLinks),
       nameQuestion: clampString(dm.nameQuestion, def.detailsModal.nameQuestion, 1, 140),
       attendanceQuestion: clampString(
         dm.attendanceQuestion,
@@ -300,6 +397,7 @@ export function mergeInvitationWithDefaults(
       ...def.detailsModal,
       ...dm,
       coordinates: remoteCoords,
+      navigationLinks: sanitizeNavigationLinks(dm.navigationLinks),
       eventDurationHours:
         typeof dm.eventDurationHours === 'number' && Number.isFinite(dm.eventDurationHours)
           ? dm.eventDurationHours

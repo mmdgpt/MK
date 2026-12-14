@@ -1,3 +1,8 @@
+export interface NavigationLinkSlot {
+  label: string;
+  url: string;
+}
+
 export interface WeddingEventConfig {
   title: string;
   englishFront: {
@@ -32,6 +37,7 @@ export interface WeddingEventConfig {
     locationTitle: string;
     address: string;
     coordinates: [number, number];
+    navigationLinks: [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
     nameQuestion: string;
     attendanceQuestion: string;
     attendYesLabel: string;
@@ -186,6 +192,11 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     locationTitle: 'موقعیت مکانی',
     address: 'دزفول، بلوار جمهوری اسلامی، بین ابوریحان و 22 بهمن',
     coordinates: [32.3653, 48.407876],
+    navigationLinks: [
+      { label: 'گوگل‌مپ', url: '' },
+      { label: 'نشان', url: '' },
+      { label: 'بلد', url: '' },
+    ],
     nameQuestion: 'نام خود را وارد کنید',
     attendanceQuestion: 'آیا در مراسم ما شرکت می‌کنید؟',
     attendYesLabel: 'بله، شرکت می‌کنم',

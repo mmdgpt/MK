@@ -48,6 +48,14 @@ service cloud.firestore {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
+    function isValidNavLink(item) {
+      return item is map &&
+        item.keys().hasAll(['label', 'url']) &&
+        item.keys().hasOnly(['label', 'url']) &&
+        isValidString(item.label, 0, 60) &&
+        isValidString(item.url, 0, 600);
+    }
+
     // 3. Entity Validation Blueprints (Compact & Well Below Firestore's 1,000-Expression Limit)
     function isValidInvitation(data) {
       return data.keys().hasAll([
@@ -82,7 +90,15 @@ service cloud.firestore {
         data.englishBack is map &&
         data.englishBack.size() == 7 &&
         data.detailsModal is map &&
-        data.detailsModal.size() == 18 &&
+        data.detailsModal.size() >= 18 &&
+        data.detailsModal.size() <= 19 &&
+        (!('navigationLinks' in data.detailsModal) || (
+          data.detailsModal.navigationLinks is list &&
+          data.detailsModal.navigationLinks.size() == 3 &&
+          isValidNavLink(data.detailsModal.navigationLinks[0]) &&
+          isValidNavLink(data.detailsModal.navigationLinks[1]) &&
+          isValidNavLink(data.detailsModal.navigationLinks[2])
+        )) &&
         data.stamp is map &&
         data.stamp.size() == 3 &&
         (!('theme' in data) || (data.theme is map && data.theme.size() == 15)) &&

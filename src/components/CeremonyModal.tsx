@@ -7,6 +7,7 @@ import {
   toPersianDigits,
   validateRsvpForm,
 } from '../utils/countdown';
+import { resolveNavigationButtons } from '../utils/invitationSanitizer';
 
 export interface SavedRsvpEntry {
   id: string;
@@ -122,7 +123,7 @@ export function CeremonyModal({
   const targetDate = useMemo(() => new Date(detailsModal.eventTargetIso), [detailsModal.eventTargetIso]);
 
   const [countdown, setCountdown] = useState<CountdownParts>(() => calculateCountdown(targetDate));
-  const [routingOpen, setRoutingOpen] = useState(false);
+  const [routingOpen, setRoutingOpen] = useState(true);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
   // Form states
@@ -209,6 +210,7 @@ export function CeremonyModal({
   if (!open) return null;
 
   const [lat, lng] = detailsModal.coordinates;
+  const navButtons = resolveNavigationButtons(detailsModal.navigationLinks, [lat, lng]);
 
   return (
     <div
@@ -317,31 +319,26 @@ export function CeremonyModal({
               </button>
 
               {routingOpen && (
-                <div className="mt-1 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-[#e7e4de] bg-[#faf9f7] p-2.5 text-[12.5px]">
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-lg bg-white px-3 py-1.5 font-medium text-[#3d3935] shadow-xs hover:bg-[#f2efe9]"
-                  >
-                    گوگل‌مپ
-                  </a>
-                  <a
-                    href={`https://neshan.org/maps/@${lat},${lng},16z`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-lg bg-white px-3 py-1.5 font-medium text-[#3d3935] shadow-xs hover:bg-[#f2efe9]"
-                  >
-                    نشان
-                  </a>
-                  <a
-                    href={`https://balad.ir/location?latitude=${lat}&longitude=${lng}&zoom=16`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-lg bg-white px-3 py-1.5 font-medium text-[#3d3935] shadow-xs hover:bg-[#f2efe9]"
-                  >
-                    بلد
-                  </a>
+                <div
+                  data-testid="routing-links-panel"
+                  className="mt-1 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-[#e7e4de] bg-[#faf9f7] p-2.5 text-[12.5px]"
+                >
+                  {navButtons.map((btn) => (
+                    <a
+                      key={btn.index}
+                      href={btn.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid={`nav-link-${btn.index}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 font-medium text-[#3d3935] shadow-xs transition-colors hover:bg-[#f2efe9]"
+                    >
+                      <Navigation
+                        className="h-3 w-3 shrink-0"
+                        style={{ color: config.theme.modalAccent }}
+                      />
+                      <span>{btn.label}</span>
+                    </a>
+                  ))}
                   <button
                     type="button"
                     onClick={handleCopyAddress}

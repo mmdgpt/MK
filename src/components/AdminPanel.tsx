@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_TEXT_LAYOUT,
+  NavigationLinkSlot,
   TextBlockId,
   TextLayoutStyle,
   WEDDING_CONFIG,
@@ -33,7 +34,10 @@ import {
 import { InvitationMediaBundle, subscribeInvitationMedia } from '../lib/mediaStore';
 import { getPublicInvitationUrl } from '../utils/adminRouting';
 import { toPersianDigits } from '../utils/countdown';
-import { parseGoogleMapsCoordinates } from '../utils/invitationSanitizer';
+import {
+  parseGoogleMapsCoordinates,
+  sanitizeNavigationUrl,
+} from '../utils/invitationSanitizer';
 import { AdminAppearanceTab } from './AdminAppearanceTab';
 import { AdminBackupTab } from './AdminBackupTab';
 import { AdminMusicTab } from './AdminMusicTab';
@@ -397,6 +401,23 @@ export function AdminPanel() {
       return {
         ...prev,
         detailsModal: { ...prev.detailsModal, coordinates: next },
+      };
+    });
+  };
+
+  const updateNavigationLink = (
+    index: 0 | 1 | 2,
+    field: keyof NavigationLinkSlot,
+    value: string
+  ) => {
+    updateDraft((prev) => {
+      const current = prev.detailsModal.navigationLinks ?? WEDDING_CONFIG.detailsModal.navigationLinks;
+      const next = current.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : { ...item }
+      ) as [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
+      return {
+        ...prev,
+        detailsModal: { ...prev.detailsModal, navigationLinks: next },
       };
     });
   };
@@ -1346,6 +1367,124 @@ export function AdminPanel() {
                               {mapLinkFeedback}
                             </p>
                           )}
+                        </div>
+
+                        {/* 3 Separate Custom Navigation Link Slots */}
+                        <div className="sm:col-span-2 space-y-3 rounded-xl border border-[#e6dfd4] bg-[#fcfbf8] p-4">
+                          <div>
+                            <h3 className="text-[13.5px] font-bold text-[#2b2622]">
+                              لینک‌های مسیریابی جداگانه (۳ جایگاه)
+                            </h3>
+                            <p className="mt-1 text-[12px] leading-relaxed text-[#7c746b]">
+                              لینک هر مسیریاب (گوگل‌مپ، نشان، بلد یا هر لوکیشن جداگانه) را در کادر
+                              مربوطه وارد کنید تا دکمه آن مستقیماً به همان لینک مسیریابی کند. در صورت
+                              خالی بودن هر لینک، به‌صورت خودکار از مختصات نقشه بالا استفاده می‌شود.
+                            </p>
+                          </div>
+
+                          <div className="space-y-3">
+                            {(
+                              [
+                                {
+                                  idx: 0 as const,
+                                  title: 'جایگاه مسیریابی ۱',
+                                  labelPlaceholder: 'مثلاً: گوگل‌مپ یا مسیر رستوران',
+                                  urlPlaceholder: 'https://maps.app.goo.gl/...',
+                                },
+                                {
+                                  idx: 1 as const,
+                                  title: 'جایگاه مسیریابی ۲',
+                                  labelPlaceholder: 'مثلاً: نشان یا مسیر باغ',
+                                  urlPlaceholder: 'https://nshn.ir/...',
+                                },
+                                {
+                                  idx: 2 as const,
+                                  title: 'جایگاه مسیریابی ۳',
+                                  labelPlaceholder: 'مثلاً: بلد یا مسیر سوم',
+                                  urlPlaceholder: 'https://balad.ir/...',
+                                },
+                              ] as const
+                            ).map((slotMeta) => {
+                              const slot =
+                                draft.detailsModal.navigationLinks?.[slotMeta.idx] ??
+                                WEDDING_CONFIG.detailsModal.navigationLinks[slotMeta.idx];
+                              const rawUrl = slot.url.trim();
+                              const sanitizedPreviewUrl = rawUrl ? sanitizeNavigationUrl(rawUrl) : '';
+                              const hasInvalidUrl = Boolean(rawUrl && !sanitizedPreviewUrl);
+
+                              return (
+                                <div
+                                  key={slotMeta.idx}
+                                  className="rounded-lg border border-[#ebe5dc] bg-white p-3"
+                                >
+                                  <div className="mb-2 flex items-center justify-between gap-2">
+                                    <span className="text-[12.5px] font-bold text-[#4a433c]">
+                                      {slotMeta.title}
+                                    </span>
+                                    {sanitizedPreviewUrl && (
+                                      <a
+                                        href={sanitizedPreviewUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#8c6e32] hover:underline"
+                                      >
+                                        <span>تست لینک</span>
+                                        <ExternalLink className="h-3 w-3" />
+                                      </a>
+                                    )}
+                                  </div>
+
+                                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[170px_minmax(0,1fr)]">
+                                    <label className="block space-y-1">
+                                      <span className="block text-[11.5px] font-medium text-[#6f675e]">
+                                        عنوان دکمه
+                                      </span>
+                                      <input
+                                        type="text"
+                                        maxLength={60}
+                                        data-testid={`admin-nav-label-${slotMeta.idx}`}
+                                        value={slot.label}
+                                        placeholder={slotMeta.labelPlaceholder}
+                                        onChange={(e) =>
+                                          updateNavigationLink(slotMeta.idx, 'label', e.target.value)
+                                        }
+                                        className="w-full rounded-lg border border-[#dfd8ce] bg-white px-3 py-2 text-[13px] text-[#2e2925] placeholder:text-[#a69e94] focus:border-[#9a7b3e] focus:outline-none"
+                                      />
+                                    </label>
+
+                                    <label className="block space-y-1">
+                                      <span className="block text-[11.5px] font-medium text-[#6f675e]">
+                                        لینک مسیریابی
+                                      </span>
+                                      <input
+                                        type="url"
+                                        dir="ltr"
+                                        maxLength={600}
+                                        data-testid={`admin-nav-url-${slotMeta.idx}`}
+                                        value={slot.url}
+                                        placeholder={slotMeta.urlPlaceholder}
+                                        onChange={(e) =>
+                                          updateNavigationLink(slotMeta.idx, 'url', e.target.value)
+                                        }
+                                        className={`w-full rounded-lg border bg-white px-3 py-2 text-[13px] text-[#2e2925] placeholder:text-[#a69e94] focus:outline-none ${
+                                          hasInvalidUrl
+                                            ? 'border-[#d65a5a] focus:border-[#d65a5a]'
+                                            : 'border-[#dfd8ce] focus:border-[#9a7b3e]'
+                                        }`}
+                                      />
+                                    </label>
+                                  </div>
+
+                                  {hasInvalidUrl && (
+                                    <p className="mt-1.5 text-[11.5px] font-medium text-[#b94444]">
+                                      فرمت لینک معتبر نیست؛ لطفاً لینک کامل (مثلاً با https://) وارد
+                                      کنید.
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </section>

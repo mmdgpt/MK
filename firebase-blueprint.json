@@ -17,7 +17,7 @@
         },
         "detailsModal": {
           "type": "object",
-          "description": "Ceremony modal texts, target ISO date, duration, address, coordinates, and form labels."
+          "description": "Ceremony modal texts, target ISO date, duration, address, coordinates, 3 customizable navigationLinks ({label, url}), and form labels."
         },
         "stamp": {
           "type": "object",
