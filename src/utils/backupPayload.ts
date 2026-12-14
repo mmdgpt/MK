@@ -44,7 +44,7 @@ export type ParsedBackupResult =
 
 const DEFAULT_BACKUP_MUSIC: BackupMusicRecord = {
   mode: 'default',
-  name: 'ملودی رمانتیک پیش‌فرض',
+  name: 'بدون موزیک',
   mimeType: '',
   url: '',
 };

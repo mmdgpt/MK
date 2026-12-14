@@ -113,7 +113,7 @@ export function AdminPanel() {
   );
   const [draft, setDraft] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
   const [media, setMedia] = useState<InvitationMediaBundle>({
-    music: { mode: 'default', url: null, name: 'ملودی رمانتیک پیش‌فرض', mimeType: '' },
+    music: { mode: 'default', url: null, name: 'بدون موزیک', mimeType: '' },
     fonts: [],
   });
   const [hasRemoteDoc, setHasRemoteDoc] = useState(false);

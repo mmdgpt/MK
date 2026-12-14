@@ -50,14 +50,14 @@ function PublicInvitationView() {
 
   const [config, setConfig] = useState<WeddingEventConfig>(() => loadCachedConfig());
   const [media, setMedia] = useState<InvitationMediaBundle>({
-    music: { mode: 'default', url: null, name: 'ملودی رمانتیک پیش‌فرض', mimeType: '' },
+    music: { mode: 'default', url: null, name: 'بدون موزیک', mimeType: '' },
     fonts: [],
   });
   const [phase, setPhase] = useState<EnvelopePhase>(autostart ? 'open' : 'closed');
   const [envelopeFlipped, setEnvelopeFlipped] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(autostart);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dimensions, setDimensions] = useState<StageDimensions>(() =>
     computeStageDimensions(
@@ -74,6 +74,7 @@ function PublicInvitationView() {
   const timersRef = useRef<number[]>([]);
   const autoFlipTimerRef = useRef<number | null>(null);
   const userManuallyFlippedRef = useRef(false);
+  const userPausedMusicRef = useRef(false);
 
   const clearChoreographyTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -113,10 +114,21 @@ function PublicInvitationView() {
     });
   }, []);
 
-  // Sync custom background music track to audio engine
+  const hasMusic = Boolean(media.music.url);
+
+  // Sync linked background music track to audio engine (never plays default melody)
   useEffect(() => {
-    audioRef.current?.setCustomAudioSource(media.music.url);
-  }, [media.music.url]);
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.setCustomAudioSource(media.music.url);
+    if (!media.music.url) {
+      setIsPlaying(false);
+      return;
+    }
+    if (phase !== 'closed' && !userPausedMusicRef.current && !audio.isPlaying()) {
+      void audio.play().then((started) => setIsPlaying(started));
+    }
+  }, [media.music.url, phase]);
 
   // Sync browser document title with live invitation title
   useEffect(() => {
@@ -177,9 +189,10 @@ function PublicInvitationView() {
     clearChoreographyTimers();
     cancelAutoFlip();
     userManuallyFlippedRef.current = false;
+    userPausedMusicRef.current = false;
     setCardFlipped(false);
 
-    audioRef.current?.play().then(() => setIsPlaying(true));
+    void audioRef.current?.play().then((started) => setIsPlaying(started));
 
     setPhase('opening-flap');
 
@@ -234,14 +247,16 @@ function PublicInvitationView() {
 
   const handleTogglePlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !hasMusic) return;
     if (isPlaying) {
+      userPausedMusicRef.current = true;
       audio.pause();
       setIsPlaying(false);
     } else {
-      audio.play().then(() => setIsPlaying(true));
+      userPausedMusicRef.current = false;
+      void audio.play().then((started) => setIsPlaying(started));
     }
-  }, [isPlaying]);
+  }, [isPlaying, hasMusic]);
 
   const handleToggleFullscreen = useCallback(async () => {
     try {
@@ -325,9 +340,9 @@ function PublicInvitationView() {
       {/* Effect 16: Luminous Floating Bokeh & Sparkle Drift */}
       <SparkleOverlay active={isOpen && !modalOpen} />
 
-      {/* Organic White Sound-Wave Bottom Audio Visualizer */}
+      {/* Organic White Sound-Wave Bottom Audio Visualizer (only when linked music exists) */}
       <AudioVisualizer
-        visible={isOpen && !modalOpen}
+        visible={isOpen && !modalOpen && hasMusic}
         isPlaying={isPlaying}
         audioEngine={audioRef.current}
       />
@@ -335,6 +350,7 @@ function PublicInvitationView() {
       {/* Floating Bottom Action Controls (zero admin entry points on public page) */}
       <BottomControls
         isOpen={isOpen}
+        hasMusic={hasMusic}
         isPlaying={isPlaying}
         isFullscreen={isFullscreen}
         detailsTitle={config.detailsModal.title}

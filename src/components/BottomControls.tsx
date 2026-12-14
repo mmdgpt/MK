@@ -2,6 +2,7 @@ import { Maximize2, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
 
 interface BottomControlsProps {
   isOpen: boolean;
+  hasMusic: boolean;
   isPlaying: boolean;
   isFullscreen: boolean;
   detailsTitle: string;
@@ -21,6 +22,7 @@ interface BottomControlsProps {
  */
 export function BottomControls({
   isOpen,
+  hasMusic,
   isPlaying,
   isFullscreen,
   detailsTitle,
@@ -49,20 +51,22 @@ export function BottomControls({
             : 'pointer-events-none translate-y-4 opacity-0'
         }`}
       >
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          aria-label={isPlaying ? 'توقف موسیقی' : 'پخش موسیقی'}
-          data-testid="music-toggle-btn"
-          style={buttonStyle}
-          className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
-        >
-          {isPlaying ? (
-            <Pause className="h-5 w-5 fill-current stroke-[2.2]" />
-          ) : (
-            <Play className="h-5 w-5 translate-x-[1px] fill-current stroke-[2.2]" />
-          )}
-        </button>
+        {hasMusic && (
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? 'توقف موسیقی' : 'پخش موسیقی'}
+            data-testid="music-toggle-btn"
+            style={buttonStyle}
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a88948]"
+          >
+            {isPlaying ? (
+              <Pause className="h-5 w-5 fill-current stroke-[2.2]" />
+            ) : (
+              <Play className="h-5 w-5 translate-x-[1px] fill-current stroke-[2.2]" />
+            )}
+          </button>
+        )}
 
         <button
           type="button"

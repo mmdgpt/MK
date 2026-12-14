@@ -7,9 +7,11 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { BackupFontRecord, BackupMusicRecord } from '../utils/backupPayload';
 import { registerCustomFontFace, UploadedFontItem } from '../utils/customFonts';
+import { decodeFirestoreRestDocument } from '../utils/firestoreRest';
 
 export const MEDIA_COLLECTION_PATH = 'invitations/main/media';
 const CHUNK_SIZE = 620_000; // Safe margin under Firestore's 1 MiB document cap
@@ -38,95 +40,79 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return window.btoa(binary);
 }
 
-function base64ToBlobUrl(base64: string, mimeType: string): string {
-  const binary = window.atob(base64);
-  const len = binary.length;
-  const bytes = new Uint8Array(new ArrayBuffer(len));
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binary.charCodeAt(i);
+export const EMPTY_MUSIC_STATE: CustomMusicState = {
+  mode: 'default',
+  url: null,
+  name: 'بدون موزیک',
+  mimeType: '',
+};
+
+function parseMusicFromMeta(audioMeta: Record<string, unknown> | undefined): CustomMusicState {
+  if (
+    audioMeta &&
+    audioMeta.mode === 'url' &&
+    typeof audioMeta.url === 'string' &&
+    (audioMeta.url.trim().startsWith('https://') || audioMeta.url.trim().startsWith('http://'))
+  ) {
+    const cleanUrl = audioMeta.url.trim();
+    return {
+      mode: 'url',
+      url: cleanUrl,
+      name:
+        typeof audioMeta.name === 'string' && audioMeta.name.trim()
+          ? audioMeta.name.trim()
+          : 'لینک صوتی سفارشی',
+      mimeType: typeof audioMeta.mimeType === 'string' ? audioMeta.mimeType : 'audio/mpeg',
+    };
   }
-  const blob = new Blob([bytes], { type: mimeType || 'audio/mpeg' });
-  return URL.createObjectURL(blob);
+  return { ...EMPTY_MUSIC_STATE };
+}
+
+async function fetchMusicMetaViaRest(): Promise<CustomMusicState | null> {
+  if (typeof fetch === 'undefined') return null;
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseConfig.projectId
+  )}/databases/${encodeURIComponent(
+    firebaseConfig.firestoreDatabaseId
+  )}/documents/invitations/main/media/audio_meta`;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const raw = await res.json();
+    const decoded = decodeFirestoreRestDocument(raw);
+    if (!decoded) return null;
+    return parseMusicFromMeta(decoded);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Live-subscribes to `/invitations/main/media`, assembling chunked audio & custom fonts
- * and registering all custom uploaded fonts into `document.fonts`.
+ * Live-subscribes to `/invitations/main/media`, loading ONLY linked background music (`mode === 'url'`)
+ * and custom uploaded fonts. Also runs a fast one-shot REST fetch for `audio_meta` so guests
+ * immediately receive the linked music URL on any device or network.
  */
 export function subscribeInvitationMedia(
   onUpdate: (bundle: InvitationMediaBundle) => void
 ): () => void {
-  let activeAudioBlobUrl: string | null = null;
-  let lastAudioSignature = '';
+  let disposed = false;
+  let receivedSnapshot = false;
+
+  void fetchMusicMetaViaRest().then((restMusic) => {
+    if (!disposed && !receivedSnapshot && restMusic) {
+      onUpdate({ music: restMusic, fonts: [] });
+    }
+  });
 
   const unsub = onSnapshot(
     collection(db, 'invitations', 'main', 'media'),
     (snap) => {
+      receivedSnapshot = true;
       const docs = new Map<string, Record<string, unknown>>();
       snap.forEach((d) => docs.set(d.id, d.data()));
 
-      // 1. Assemble custom music
-      let music: CustomMusicState = {
-        mode: 'default',
-        url: null,
-        name: 'ملودی رمانتیک پیش‌فرض',
-        mimeType: '',
-      };
-
-      const audioMeta = docs.get('audio_meta');
-      if (audioMeta && audioMeta.mode === 'url' && typeof audioMeta.url === 'string' && audioMeta.url.trim()) {
-        if (activeAudioBlobUrl) {
-          URL.revokeObjectURL(activeAudioBlobUrl);
-          activeAudioBlobUrl = null;
-        }
-        lastAudioSignature = `url::${audioMeta.url}`;
-        music = {
-          mode: 'url',
-          url: audioMeta.url.trim(),
-          name: typeof audioMeta.name === 'string' && audioMeta.name ? audioMeta.name : 'لینک صوتی سفارشی',
-          mimeType: typeof audioMeta.mimeType === 'string' ? audioMeta.mimeType : 'audio/mpeg',
-        };
-      } else if (audioMeta && audioMeta.mode === 'chunks') {
-        const count = typeof audioMeta.chunkCount === 'number' ? audioMeta.chunkCount : 0;
-        const mimeType =
-          typeof audioMeta.mimeType === 'string' && audioMeta.mimeType
-            ? audioMeta.mimeType
-            : 'audio/mpeg';
-        const parts: string[] = [];
-        let complete = count > 0;
-        for (let i = 0; i < count; i++) {
-          const chunkDoc = docs.get(`audio_${i}`);
-          if (chunkDoc && typeof chunkDoc.data === 'string') {
-            parts.push(chunkDoc.data);
-          } else {
-            complete = false;
-            break;
-          }
-        }
-        if (complete) {
-          const joined = parts.join('');
-          const sig = `chunks::${joined.length}::${joined.slice(0, 32)}`;
-          if (sig !== lastAudioSignature) {
-            if (activeAudioBlobUrl) {
-              URL.revokeObjectURL(activeAudioBlobUrl);
-            }
-            activeAudioBlobUrl = base64ToBlobUrl(joined, mimeType);
-            lastAudioSignature = sig;
-          }
-          music = {
-            mode: 'upload',
-            url: activeAudioBlobUrl,
-            name: typeof audioMeta.name === 'string' && audioMeta.name ? audioMeta.name : 'موزیک آپلودشده',
-            mimeType,
-          };
-        }
-      } else {
-        if (activeAudioBlobUrl) {
-          URL.revokeObjectURL(activeAudioBlobUrl);
-          activeAudioBlobUrl = null;
-        }
-        lastAudioSignature = 'default';
-      }
+      // 1. Only activate music when an explicit external URL link is configured
+      const music = parseMusicFromMeta(docs.get('audio_meta'));
 
       // 2. Assemble custom uploaded fonts
       const fonts: UploadedFontItem[] = [];
@@ -165,25 +151,19 @@ export function subscribeInvitationMedia(
       onUpdate({ music, fonts });
     },
     () => {
-      // Fall back cleanly to default audio and built-in fonts if offline
-      onUpdate({
-        music: {
-          mode: 'default',
-          url: null,
-          name: 'ملودی رمانتیک پیش‌فرض',
-          mimeType: '',
-        },
-        fonts: [],
-      });
+      // Remain silent if offline and no linked music was loaded
+      if (!receivedSnapshot) {
+        onUpdate({
+          music: { ...EMPTY_MUSIC_STATE },
+          fonts: [],
+        });
+      }
     }
   );
 
   return () => {
+    disposed = true;
     unsub();
-    if (activeAudioBlobUrl) {
-      URL.revokeObjectURL(activeAudioBlobUrl);
-      activeAudioBlobUrl = null;
-    }
   };
 }
 
@@ -265,7 +245,7 @@ export async function saveCustomMusicUrl(url: string, uid: string): Promise<void
 }
 
 /**
- * Resets background music back to the built-in romantic melody.
+ * Clears background music so the invitation remains completely silent until a link is saved.
  */
 export async function resetCustomMusic(uid: string): Promise<void> {
   try {
@@ -273,7 +253,7 @@ export async function resetCustomMusic(uid: string): Promise<void> {
       kind: 'audio_meta',
       mode: 'default',
       url: '',
-      name: 'ملودی رمانتیک پیش‌فرض',
+      name: 'بدون موزیک',
       mimeType: '',
       chunkCount: 0,
       updatedBy: uid,
@@ -379,7 +359,7 @@ export async function exportRawMediaSnapshot(): Promise<{
 
     let music: BackupMusicRecord = {
       mode: 'default',
-      name: 'ملودی رمانتیک پیش‌فرض',
+      name: 'بدون موزیک',
       mimeType: '',
       url: '',
     };

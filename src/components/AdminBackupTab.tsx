@@ -86,7 +86,7 @@ export function AdminBackupTab({
           : Promise.resolve({
               music: {
                 mode: 'default' as const,
-                name: 'ملودی رمانتیک پیش‌فرض',
+                name: 'بدون موزیک',
                 mimeType: '',
                 url: '',
               },
