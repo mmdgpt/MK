@@ -11,7 +11,11 @@ import {
   WeddingEventConfig,
 } from './data/weddingConfig';
 import { submitGuestRsvp, subscribeInvitationConfig } from './lib/invitationStore';
-import { InvitationMediaBundle, subscribeInvitationMedia } from './lib/mediaStore';
+import {
+  DEFAULT_LINKED_MUSIC,
+  InvitationMediaBundle,
+  subscribeInvitationMedia,
+} from './lib/mediaStore';
 import { isAdminAccessLocation } from './utils/adminRouting';
 import { AmbientWeddingAudio } from './utils/ambientAudio';
 import { computeStageDimensions, StageDimensions } from './utils/countdown';
@@ -50,7 +54,7 @@ function PublicInvitationView() {
 
   const [config, setConfig] = useState<WeddingEventConfig>(() => loadCachedConfig());
   const [media, setMedia] = useState<InvitationMediaBundle>({
-    music: { mode: 'default', url: null, name: 'بدون موزیک', mimeType: '' },
+    music: { ...DEFAULT_LINKED_MUSIC },
     fonts: [],
   });
   const [phase, setPhase] = useState<EnvelopePhase>(autostart ? 'open' : 'closed');

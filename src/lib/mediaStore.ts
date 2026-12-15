@@ -47,9 +47,18 @@ export const EMPTY_MUSIC_STATE: CustomMusicState = {
   mimeType: '',
 };
 
+export const DEFAULT_LINKED_MUSIC: CustomMusicState = {
+  mode: 'url',
+  url: 'https://goodmusic.musitraf.com/ai-haydeh-moein/Moein-Jaan-Jaan.mp3',
+  name: 'Moein-Jaan-Jaan.mp3',
+  mimeType: 'audio/mpeg',
+};
+
 function parseMusicFromMeta(audioMeta: Record<string, unknown> | undefined): CustomMusicState {
+  if (!audioMeta) {
+    return { ...DEFAULT_LINKED_MUSIC };
+  }
   if (
-    audioMeta &&
     audioMeta.mode === 'url' &&
     typeof audioMeta.url === 'string' &&
     (audioMeta.url.trim().startsWith('https://') || audioMeta.url.trim().startsWith('http://'))
@@ -151,10 +160,10 @@ export function subscribeInvitationMedia(
       onUpdate({ music, fonts });
     },
     () => {
-      // Remain silent if offline and no linked music was loaded
+      // Keep saved final linked music if offline before Firestore snapshot arrives
       if (!receivedSnapshot) {
         onUpdate({
-          music: { ...EMPTY_MUSIC_STATE },
+          music: { ...DEFAULT_LINKED_MUSIC },
           fonts: [],
         });
       }

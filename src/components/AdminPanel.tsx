@@ -31,7 +31,11 @@ import {
   saveInvitationConfig,
   subscribeInvitationConfig,
 } from '../lib/invitationStore';
-import { InvitationMediaBundle, subscribeInvitationMedia } from '../lib/mediaStore';
+import {
+  DEFAULT_LINKED_MUSIC,
+  InvitationMediaBundle,
+  subscribeInvitationMedia,
+} from '../lib/mediaStore';
 import { getPublicInvitationUrl } from '../utils/adminRouting';
 import { toPersianDigits } from '../utils/countdown';
 import {
@@ -113,7 +117,7 @@ export function AdminPanel() {
   );
   const [draft, setDraft] = useState<WeddingEventConfig>(() => structuredClone(WEDDING_CONFIG));
   const [media, setMedia] = useState<InvitationMediaBundle>({
-    music: { mode: 'default', url: null, name: 'بدون موزیک', mimeType: '' },
+    music: { ...DEFAULT_LINKED_MUSIC },
     fonts: [],
   });
   const [hasRemoteDoc, setHasRemoteDoc] = useState(false);
@@ -406,15 +410,15 @@ export function AdminPanel() {
   };
 
   const updateNavigationLink = (
-    index: 0 | 1 | 2,
+    index: 0 | 1,
     field: keyof NavigationLinkSlot,
     value: string
   ) => {
     updateDraft((prev) => {
       const current = prev.detailsModal.navigationLinks ?? WEDDING_CONFIG.detailsModal.navigationLinks;
-      const next = current.map((item, idx) =>
+      const next = current.slice(0, 2).map((item, idx) =>
         idx === index ? { ...item, [field]: value } : { ...item }
-      ) as [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
+      ) as [NavigationLinkSlot, NavigationLinkSlot];
       return {
         ...prev,
         detailsModal: { ...prev.detailsModal, navigationLinks: next },
@@ -1369,16 +1373,16 @@ export function AdminPanel() {
                           )}
                         </div>
 
-                        {/* 3 Separate Custom Navigation Link Slots */}
+                        {/* 2 Separate Custom Navigation Link Slots (Google Maps & Neshan) */}
                         <div className="sm:col-span-2 space-y-3 rounded-xl border border-[#e6dfd4] bg-[#fcfbf8] p-4">
                           <div>
                             <h3 className="text-[13.5px] font-bold text-[#2b2622]">
-                              لینک‌های مسیریابی جداگانه (۳ جایگاه)
+                              لینک‌های مسیریابی جداگانه (۲ جایگاه)
                             </h3>
                             <p className="mt-1 text-[12px] leading-relaxed text-[#7c746b]">
-                              لینک هر مسیریاب (گوگل‌مپ، نشان، بلد یا هر لوکیشن جداگانه) را در کادر
-                              مربوطه وارد کنید تا دکمه آن مستقیماً به همان لینک مسیریابی کند. در صورت
-                              خالی بودن هر لینک، به‌صورت خودکار از مختصات نقشه بالا استفاده می‌شود.
+                              لینک هر مسیریاب (گوگل‌مپ و نشان) را در کادر مربوطه وارد کنید تا دکمه آن
+                              مستقیماً به همان لینک مسیریابی کند. در صورت خالی بودن هر لینک، به‌صورت
+                              خودکار از مختصات نقشه بالا استفاده می‌شود.
                             </p>
                           </div>
 
@@ -1387,21 +1391,15 @@ export function AdminPanel() {
                               [
                                 {
                                   idx: 0 as const,
-                                  title: 'جایگاه مسیریابی ۱',
-                                  labelPlaceholder: 'مثلاً: گوگل‌مپ یا مسیر رستوران',
+                                  title: 'جایگاه مسیریابی ۱ (گوگل‌مپ)',
+                                  labelPlaceholder: 'مثلاً: گوگل‌مپ',
                                   urlPlaceholder: 'https://maps.app.goo.gl/...',
                                 },
                                 {
                                   idx: 1 as const,
-                                  title: 'جایگاه مسیریابی ۲',
-                                  labelPlaceholder: 'مثلاً: نشان یا مسیر باغ',
+                                  title: 'جایگاه مسیریابی ۲ (نشان)',
+                                  labelPlaceholder: 'مثلاً: نشان',
                                   urlPlaceholder: 'https://nshn.ir/...',
-                                },
-                                {
-                                  idx: 2 as const,
-                                  title: 'جایگاه مسیریابی ۳',
-                                  labelPlaceholder: 'مثلاً: بلد یا مسیر سوم',
-                                  urlPlaceholder: 'https://balad.ir/...',
                                 },
                               ] as const
                             ).map((slotMeta) => {

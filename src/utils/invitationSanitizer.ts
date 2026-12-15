@@ -67,7 +67,7 @@ const MAX_NAV_URL_LENGTH = 600;
 const BARE_DOMAIN_RE = /^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?:[/?#].*)?$/;
 
 /**
- * Sanitizes an external navigation URL (Google Maps, Neshan, Balad, Waze, etc.).
+ * Sanitizes an external navigation URL (Google Maps, Neshan, Waze, etc.).
  * Allows https:// and http:// URLs, auto-prepends https:// for bare domains (e.g. nshn.ir/abc),
  * and strictly rejects unsafe schemes (javascript:, data:, vbscript:, file:).
  */
@@ -96,21 +96,21 @@ export function sanitizeNavigationUrl(val: unknown): string {
 
 export function sanitizeNavigationLinks(
   raw: unknown
-): [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot] {
+): [NavigationLinkSlot, NavigationLinkSlot] {
   const defaults = WEDDING_CONFIG.detailsModal.navigationLinks;
   const list = Array.isArray(raw) ? raw : [];
-  const slots = [0, 1, 2].map((idx) => {
+  const slots = [0, 1].map((idx) => {
     const def = defaults[idx];
     const item = list[idx];
     if (!item || typeof item !== 'object') {
-      return { label: def.label, url: '' };
+      return { label: def.label, url: def.url };
     }
     const obj = item as Partial<NavigationLinkSlot>;
     const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 60) : def.label;
     const url = sanitizeNavigationUrl(obj.url);
     return { label, url };
   });
-  return slots as [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
+  return slots as [NavigationLinkSlot, NavigationLinkSlot];
 }
 
 export interface ResolvedNavigationButton {
@@ -121,8 +121,8 @@ export interface ResolvedNavigationButton {
 }
 
 /**
- * Resolves the 3 configurable navigation slots into clickable guest buttons.
- * Uses the admin's pasted URL whenever set; falls back to coordinate-based Google Maps / Neshan / Balad
+ * Resolves the 2 configurable navigation slots (Google Maps & Neshan) into clickable guest buttons.
+ * Uses the admin's pasted URL whenever set; falls back to coordinate-based Google Maps / Neshan
  * URLs if a slot has a label but its URL was left empty.
  */
 export function resolveNavigationButtons(
@@ -135,14 +135,13 @@ export function resolveNavigationButtons(
   const fallbackUrls = [
     `https://www.google.com/maps/dir/?api=1&destination=${safeLat},${safeLng}`,
     `https://neshan.org/maps/@${safeLat},${safeLng},16z`,
-    `https://balad.ir/location?latitude=${safeLat}&longitude=${safeLng}&zoom=16`,
   ];
-  const fallbackLabels = ['گوگل‌مپ', 'نشان', 'بلد'];
+  const fallbackLabels = ['گوگل‌مپ', 'نشان'];
 
   const sanitized = sanitizeNavigationLinks(navigationLinks);
   const resolved: ResolvedNavigationButton[] = [];
 
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 2; i += 1) {
     const slot = sanitized[i];
     const hasCustomUrl = Boolean(slot.url);
     const label = slot.label || (hasCustomUrl ? fallbackLabels[i] : '');

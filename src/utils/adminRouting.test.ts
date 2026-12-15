@@ -245,7 +245,7 @@ describe('invitationSanitizer', () => {
     assert.equal(parseGoogleMapsCoordinates('95.0, 200.0'), null);
   });
 
-  it('sanitizes custom navigation URLs and resolves 3 navigation slots with safe coordinate fallbacks', () => {
+  it('sanitizes custom navigation URLs, resolves only Google Maps and Neshan, and strips legacy Balad slot', () => {
     assert.equal(
       sanitizeNavigationUrl('https://maps.app.goo.gl/abc123'),
       'https://maps.app.goo.gl/abc123'
@@ -254,30 +254,56 @@ describe('invitationSanitizer', () => {
     assert.equal(sanitizeNavigationUrl('javascript:alert(1)'), '');
     assert.equal(sanitizeNavigationUrl('data:text/html,<script>'), '');
 
+    // Defaults carry the final live Google Maps & Neshan links with zero Balad
+    assert.equal(WEDDING_CONFIG.detailsModal.navigationLinks.length, 2);
+    assert.equal(
+      WEDDING_CONFIG.detailsModal.navigationLinks[0].url,
+      'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6'
+    );
+    assert.equal(
+      WEDDING_CONFIG.detailsModal.navigationLinks[1].url,
+      'https://nshn.ir/rbZP8WW5qKOy'
+    );
+
     const mutated = structuredClone(WEDDING_CONFIG);
     mutated.detailsModal.navigationLinks = [
-      { label: 'رستوران لطفی', url: 'https://maps.app.goo.gl/lotfi' },
-      { label: 'باغ مراسم', url: 'nshn.ir/bagh123' },
-      { label: 'بلد', url: '' },
+      { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
+      { label: 'نشان', url: 'nshn.ir/rbZP8WW5qKOy' },
     ];
     const payload = sanitizeInvitationForFirestore(mutated, 'uid_owner_123');
     assert.equal(Object.keys(payload.detailsModal).length, 19);
     assert.deepEqual(payload.detailsModal.navigationLinks, [
-      { label: 'رستوران لطفی', url: 'https://maps.app.goo.gl/lotfi' },
-      { label: 'باغ مراسم', url: 'https://nshn.ir/bagh123' },
-      { label: 'بلد', url: '' },
+      { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
+      { label: 'نشان', url: 'https://nshn.ir/rbZP8WW5qKOy' },
     ]);
 
-    const buttons = resolveNavigationButtons(payload.detailsModal.navigationLinks, [32.3653, 48.407876]);
-    assert.equal(buttons.length, 3);
-    assert.equal(buttons[0].label, 'رستوران لطفی');
-    assert.equal(buttons[0].href, 'https://maps.app.goo.gl/lotfi');
+    // Legacy remote doc containing a 3rd Balad slot must drop Balad completely
+    const mergedLegacy = mergeInvitationWithDefaults({
+      detailsModal: {
+        navigationLinks: [
+          { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
+          { label: 'نشان', url: 'https://nshn.ir/rbZP8WW5qKOy' },
+          { label: 'بلد', url: '' },
+        ],
+      },
+    });
+    assert.equal(mergedLegacy.detailsModal.navigationLinks.length, 2);
+
+    const buttons = resolveNavigationButtons(
+      mergedLegacy.detailsModal.navigationLinks,
+      [32.3653, 48.407876]
+    );
+    assert.equal(buttons.length, 2);
+    assert.equal(buttons[0].label, 'گوگل‌مپ');
+    assert.equal(buttons[0].href, 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6');
     assert.equal(buttons[0].isCustom, true);
-    assert.equal(buttons[1].href, 'https://nshn.ir/bagh123');
+    assert.equal(buttons[1].label, 'نشان');
+    assert.equal(buttons[1].href, 'https://nshn.ir/rbZP8WW5qKOy');
     assert.equal(buttons[1].isCustom, true);
-    assert.equal(buttons[2].label, 'بلد');
-    assert.equal(buttons[2].href, 'https://balad.ir/location?latitude=32.3653&longitude=48.407876&zoom=16');
-    assert.equal(buttons[2].isCustom, false);
+    assert.equal(
+      buttons.some((b) => b.label.includes('بلد') || b.href.includes('balad.ir')),
+      false
+    );
   });
 });
 

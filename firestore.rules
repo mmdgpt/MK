@@ -94,10 +94,9 @@ service cloud.firestore {
         data.detailsModal.size() <= 19 &&
         (!('navigationLinks' in data.detailsModal) || (
           data.detailsModal.navigationLinks is list &&
-          data.detailsModal.navigationLinks.size() == 3 &&
+          data.detailsModal.navigationLinks.size() == 2 &&
           isValidNavLink(data.detailsModal.navigationLinks[0]) &&
-          isValidNavLink(data.detailsModal.navigationLinks[1]) &&
-          isValidNavLink(data.detailsModal.navigationLinks[2])
+          isValidNavLink(data.detailsModal.navigationLinks[1])
         )) &&
         data.stamp is map &&
         data.stamp.size() == 3 &&

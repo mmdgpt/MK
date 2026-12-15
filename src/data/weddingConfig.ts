@@ -37,7 +37,7 @@ export interface WeddingEventConfig {
     locationTitle: string;
     address: string;
     coordinates: [number, number];
-    navigationLinks: [NavigationLinkSlot, NavigationLinkSlot, NavigationLinkSlot];
+    navigationLinks: [NavigationLinkSlot, NavigationLinkSlot];
     nameQuestion: string;
     attendanceQuestion: string;
     attendYesLabel: string;
@@ -193,9 +193,8 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     address: 'دزفول، بلوار جمهوری اسلامی، بین ابوریحان و 22 بهمن',
     coordinates: [32.3653, 48.407876],
     navigationLinks: [
-      { label: 'گوگل‌مپ', url: '' },
-      { label: 'نشان', url: '' },
-      { label: 'بلد', url: '' },
+      { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
+      { label: 'نشان', url: 'https://nshn.ir/rbZP8WW5qKOy' },
     ],
     nameQuestion: 'نام خود را وارد کنید',
     attendanceQuestion: 'آیا در مراسم ما شرکت می‌کنید؟',
@@ -237,8 +236,8 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     callaLily: '/src/assets/images/calla_lily_watercolor_1796879307062.jpg',
     whiteOrchid: '',
     goldenWaxSeal: '/src/assets/images/golden_wax_seal_1796879309581.jpg',
-    persianCardBgImage: '/assets/aistudio/Gemini_Generated_Image_83t12c83t12c83t1_fac634bd.jpeg',
-    englishCardBgImage: '/assets/aistudio/Gemini_Generated_Image_odqahqodqahqodqa_60c5bf2b.jpeg',
+    persianCardBgImage: '/assets/final/card-front.jpg',
+    englishCardBgImage: '/assets/final/card-back.jpg',
   },
   textLayout: {
     p_bismillah: { x: 0, y: 0, fontScale: 1, fontId: '' },
@@ -255,7 +254,7 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
   },
 };
 
-export const DEFAULT_CONFIG_SYNCED_AT_MS = Date.parse('2026-12-11T11:36:13.866Z');
+export const DEFAULT_CONFIG_SYNCED_AT_MS = Date.parse('2026-12-15T04:20:20.000Z');
 
 export interface ThemePreset {
   id: string;
