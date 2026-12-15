@@ -156,12 +156,12 @@ export function computeStageDimensions(viewportWidth: number, viewportHeight: nu
   const safeW = Math.max(320, viewportWidth);
   const safeH = Math.max(520, viewportHeight);
 
-  // Reserve space for top margin and bottom controls + waveform
-  const maxCardHeight = safeH * (safeW >= 900 ? 0.8 : 0.62);
-  const maxCardWidth = safeW * (safeW >= 900 ? 0.42 : 0.72);
+  // Reserve space for top margin and bottom controls while keeping the open card large & zoomed-in
+  const maxCardHeight = safeH * (safeW >= 900 ? 0.88 : 0.78);
+  const maxCardWidth = safeW * (safeW >= 900 ? 0.5 : 0.91);
 
   const cardAspect = 570 / 810; // ~0.7037
-  let cardHeight = Math.min(maxCardHeight, 740);
+  let cardHeight = Math.min(maxCardHeight, 840);
   let cardWidth = cardHeight * cardAspect;
 
   if (cardWidth > maxCardWidth) {
@@ -171,7 +171,7 @@ export function computeStageDimensions(viewportWidth: number, viewportHeight: nu
 
   // Envelope comfortably fits the card inside and spans nicely when closed
   const maxEnvWidth = safeW * (safeW >= 900 ? 0.56 : 0.88);
-  const targetEnvWidth = Math.max(cardWidth * 1.38, Math.min(maxEnvWidth, 560));
+  const targetEnvWidth = Math.max(cardWidth * 1.24, Math.min(maxEnvWidth, 560));
   const envelopeWidth = Math.min(targetEnvWidth, maxEnvWidth);
   const envelopeHeight = envelopeWidth / 1.54;
 

@@ -36,7 +36,7 @@ import {
   InvitationMediaBundle,
   subscribeInvitationMedia,
 } from '../lib/mediaStore';
-import { getPublicInvitationUrl } from '../utils/adminRouting';
+import { PUBLIC_CARD_URL } from '../utils/adminRouting';
 import { toPersianDigits } from '../utils/countdown';
 import {
   parseGoogleMapsCoordinates,
@@ -141,10 +141,7 @@ export function AdminPanel() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const publicUrl = useMemo(() => {
-    if (typeof window === 'undefined') return '/';
-    return getPublicInvitationUrl(window.location);
-  }, []);
+  const publicUrl = PUBLIC_CARD_URL;
 
   // Auth listener & admin check
   useEffect(() => {
@@ -712,7 +709,8 @@ export function AdminPanel() {
             <a
               href={publicUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
+              data-testid="admin-view-card-link"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd8ce] bg-white px-3 py-2 text-[13px] font-medium text-[#5b534b] transition-colors hover:bg-[#f5f2ec]"
             >
               <span>مشاهده کارت</span>
@@ -1311,9 +1309,19 @@ export function AdminPanel() {
                         />
                         <div className="sm:col-span-2">
                           <FieldInput
-                            label="آدرس کامل محل برگزاری"
+                            label="آدرس رستوران"
                             value={draft.detailsModal.address}
                             onChange={(v) => updateModal('address', v)}
+                            placeholder="مثلاً: دزفول، بلوار جمهوری اسلامی، بین ابوریحان و ۲۲ بهمن"
+                            maxLength={300}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <FieldInput
+                            label="آدرس باغ"
+                            value={draft.detailsModal.gardenAddress}
+                            onChange={(v) => updateModal('gardenAddress', v)}
+                            placeholder="مثلاً: جاده شمس‌آباد، بعد از ترمینال مسافربری، نبش کوچه باغ"
                             maxLength={300}
                           />
                         </div>
@@ -1673,9 +1681,9 @@ export function AdminPanel() {
                     dir="ltr"
                     className="mt-2 space-y-1 rounded-lg bg-[#f6f4f0] px-3 py-2 font-mono text-[11.5px] text-[#3d3731]"
                   >
-                    <div>admin.mk.postall.workers.dev</div>
-                    <div>mk-admin.postall.workers.dev</div>
-                    <div>/mk-admin</div>
+                    <div>https://mkpostal.ir/mk-admin</div>
+                    <div>https://admin.mkpostal.ir</div>
+                    <div>https://mkpostal.ir/#/mk-admin</div>
                   </div>
                 </div>
               </aside>

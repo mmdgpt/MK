@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPublicInvitationUrl, isAdminAccessLocation } from './adminRouting';
+import {
+  ADMIN_PANEL_URL,
+  getPublicInvitationUrl,
+  isAdminAccessLocation,
+  PUBLIC_CARD_URL,
+} from './adminRouting';
 import {
   mergeInvitationWithDefaults,
   parseGoogleMapsCoordinates,
@@ -14,11 +19,11 @@ import { WEDDING_CONFIG } from '../data/weddingConfig';
 describe('isAdminAccessLocation', () => {
   it('returns false for public invitation domain and root path', () => {
     assert.equal(
-      isAdminAccessLocation({ hostname: 'mk.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'mkpostal.ir', pathname: '/' }),
       false
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'MK.postall.workers.dev', pathname: '/index.html' }),
+      isAdminAccessLocation({ hostname: 'www.mkpostal.ir', pathname: '/index.html' }),
       false
     );
     assert.equal(
@@ -27,25 +32,25 @@ describe('isAdminAccessLocation', () => {
     );
   });
 
-  it('matches dedicated admin subdomains for mk.postall.workers.dev and general hosts', () => {
+  it('matches dedicated admin subdomains for mkpostal.ir and general hosts', () => {
     assert.equal(
-      isAdminAccessLocation({ hostname: 'admin.mk.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'admin.mkpostal.ir', pathname: '/' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'mk-admin.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'www.admin.mkpostal.ir', pathname: '/' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'admin.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'mk-admin.mkpostal.ir', pathname: '/' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'panel.mk.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'panel.mkpostal.ir', pathname: '/' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'manage.postall.workers.dev', pathname: '/' }),
+      isAdminAccessLocation({ hostname: 'manage.mkpostal.ir', pathname: '/' }),
       true
     );
     assert.equal(
@@ -56,11 +61,11 @@ describe('isAdminAccessLocation', () => {
 
   it('matches hidden direct paths and hash route without false positives', () => {
     assert.equal(
-      isAdminAccessLocation({ hostname: 'mk.postall.workers.dev', pathname: '/mk-admin' }),
+      isAdminAccessLocation({ hostname: 'mkpostal.ir', pathname: '/mk-admin' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'mk.postall.workers.dev', pathname: '/mk-admin/' }),
+      isAdminAccessLocation({ hostname: 'mkpostal.ir', pathname: '/mk-admin/' }),
       true
     );
     assert.equal(
@@ -68,11 +73,11 @@ describe('isAdminAccessLocation', () => {
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'localhost', pathname: '/', hash: '#/mk-admin' }),
+      isAdminAccessLocation({ hostname: 'mkpostal.ir', pathname: '/', hash: '#/mk-admin' }),
       true
     );
     assert.equal(
-      isAdminAccessLocation({ hostname: 'mk.postall.workers.dev', pathname: '/mk-admin-other' }),
+      isAdminAccessLocation({ hostname: 'mkpostal.ir', pathname: '/mk-admin-other' }),
       false
     );
   });
@@ -83,10 +88,18 @@ describe('getPublicInvitationUrl', () => {
     assert.equal(
       getPublicInvitationUrl({
         protocol: 'https:',
-        host: 'admin.mk.postall.workers.dev',
-        hostname: 'admin.mk.postall.workers.dev',
+        host: 'admin.mkpostal.ir',
+        hostname: 'admin.mkpostal.ir',
       }),
-      'https://mk.postall.workers.dev/'
+      'https://mkpostal.ir/'
+    );
+    assert.equal(
+      getPublicInvitationUrl({
+        protocol: 'https:',
+        host: 'www.admin.mkpostal.ir',
+        hostname: 'www.admin.mkpostal.ir',
+      }),
+      'https://mkpostal.ir/'
     );
     assert.equal(
       getPublicInvitationUrl({
@@ -99,14 +112,16 @@ describe('getPublicInvitationUrl', () => {
     );
   });
 
-  it('returns root URL on public hostname', () => {
+  it('returns root URL on public hostname and exposes canonical mkpostal.ir URLs', () => {
+    assert.equal(PUBLIC_CARD_URL, 'https://mkpostal.ir');
+    assert.equal(ADMIN_PANEL_URL, 'https://mkpostal.ir/mk-admin');
     assert.equal(
       getPublicInvitationUrl({
         protocol: 'https:',
-        host: 'mk.postall.workers.dev',
-        hostname: 'mk.postall.workers.dev',
+        host: 'mkpostal.ir',
+        hostname: 'mkpostal.ir',
       }),
-      'https://mk.postall.workers.dev/'
+      'https://mkpostal.ir/'
     );
   });
 });
@@ -270,16 +285,19 @@ describe('invitationSanitizer', () => {
       { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
       { label: 'نشان', url: 'nshn.ir/rbZP8WW5qKOy' },
     ];
+    mutated.detailsModal.gardenAddress = 'جاده شمس‌آباد، نبش کوچه باغ';
     const payload = sanitizeInvitationForFirestore(mutated, 'uid_owner_123');
-    assert.equal(Object.keys(payload.detailsModal).length, 19);
+    assert.equal(Object.keys(payload.detailsModal).length, 20);
+    assert.equal(payload.detailsModal.gardenAddress, 'جاده شمس‌آباد، نبش کوچه باغ');
     assert.deepEqual(payload.detailsModal.navigationLinks, [
       { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
       { label: 'نشان', url: 'https://nshn.ir/rbZP8WW5qKOy' },
     ]);
 
-    // Legacy remote doc containing a 3rd Balad slot must drop Balad completely
+    // Legacy remote doc containing old locationTitle, missing gardenAddress, and 3rd Balad slot
     const mergedLegacy = mergeInvitationWithDefaults({
       detailsModal: {
+        locationTitle: 'موقعیت مکانی',
         navigationLinks: [
           { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
           { label: 'نشان', url: 'https://nshn.ir/rbZP8WW5qKOy' },
@@ -287,6 +305,8 @@ describe('invitationSanitizer', () => {
         ],
       },
     });
+    assert.equal(mergedLegacy.detailsModal.locationTitle, 'موقعیت مکانی رستوران');
+    assert.equal(mergedLegacy.detailsModal.gardenAddress, WEDDING_CONFIG.detailsModal.gardenAddress);
     assert.equal(mergedLegacy.detailsModal.navigationLinks.length, 2);
 
     const buttons = resolveNavigationButtons(

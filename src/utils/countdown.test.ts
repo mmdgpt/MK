@@ -76,14 +76,15 @@ test('buildCalendarLinks produces valid Google, Outlook, Yahoo URLs and RFC-5545
   assert.ok(links.icsContent.includes('END:VCALENDAR'));
 });
 
-test('computeStageDimensions keeps 570:810 card proportion within both desktop and mobile viewports', () => {
+test('computeStageDimensions keeps 570:810 card proportion and zoomed-in size within both desktop and mobile viewports', () => {
   const desktop = computeStageDimensions(1440, 900);
-  assert.ok(desktop.cardWidth > 380 && desktop.cardWidth < 600);
-  assert.ok(desktop.cardHeight < 900 * 0.85);
+  assert.ok(desktop.cardWidth >= 520 && desktop.cardWidth <= 650);
+  assert.ok(desktop.cardHeight >= 740 && desktop.cardHeight <= 900 * 0.9);
   assert.ok(Math.abs(desktop.cardWidth / desktop.cardHeight - 570 / 810) < 0.02);
 
   const mobile = computeStageDimensions(390, 844);
-  assert.ok(mobile.cardWidth <= 390 * 0.75);
+  assert.ok(mobile.cardWidth >= 330 && mobile.cardWidth <= 390 * 0.94);
+  assert.ok(mobile.cardHeight <= 844 * 0.8);
   assert.ok(mobile.envelopeWidth <= 390 * 0.9);
   assert.ok(Math.abs(mobile.cardWidth / mobile.cardHeight - 570 / 810) < 0.02);
 });

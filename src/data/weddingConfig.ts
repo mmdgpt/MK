@@ -36,6 +36,7 @@ export interface WeddingEventConfig {
     eventDurationHours: number;
     locationTitle: string;
     address: string;
+    gardenAddress: string;
     coordinates: [number, number];
     navigationLinks: [NavigationLinkSlot, NavigationLinkSlot];
     nameQuestion: string;
@@ -189,8 +190,9 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
     countdownTitle: 'تا شروع مراسم😍',
     eventTargetIso: '2026-12-23T20:00:00',
     eventDurationHours: 4,
-    locationTitle: 'موقعیت مکانی',
+    locationTitle: 'موقعیت مکانی رستوران',
     address: 'دزفول، بلوار جمهوری اسلامی، بین ابوریحان و 22 بهمن',
+    gardenAddress: 'جاده شمس‌آباد، بعد از ترمینال مسافربری، روبه‌روی دزبار، نبش کوچه باغ',
     coordinates: [32.3653, 48.407876],
     navigationLinks: [
       { label: 'گوگل‌مپ', url: 'https://maps.app.goo.gl/mK6bApBzB6vQAk1y6' },
@@ -254,7 +256,7 @@ export const WEDDING_CONFIG: WeddingEventConfig = {
   },
 };
 
-export const DEFAULT_CONFIG_SYNCED_AT_MS = Date.parse('2026-12-15T04:20:20.000Z');
+export const DEFAULT_CONFIG_SYNCED_AT_MS = Date.parse('2026-12-15T12:00:00.000Z');
 
 export interface ThemePreset {
   id: string;

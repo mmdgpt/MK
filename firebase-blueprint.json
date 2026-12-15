@@ -17,7 +17,7 @@
         },
         "detailsModal": {
           "type": "object",
-          "description": "Ceremony modal texts, target ISO date, duration, address, coordinates, 2 customizable navigationLinks ({label, url}) for Google Maps and Neshan, and form labels."
+          "description": "Ceremony modal texts, target ISO date, duration, restaurant address, gardenAddress, coordinates, 2 customizable navigationLinks ({label, url}) for Google Maps and Neshan, and form labels."
         },
         "stamp": {
           "type": "object",

@@ -50,7 +50,7 @@ export function EnvelopeScene({
 
   // Envelope container transform across phases
   const envelopeTransform = isOpen
-    ? 'translate3d(2%, 14%, 0) rotate(21deg) scale(1.03)'
+    ? 'translate3d(2%, 14%, 0) rotate(21deg) scale(0.95)'
     : isCardRising
     ? 'translate3d(0, 12%, 0) rotate(0deg) scale(0.98)'
     : 'translate3d(0, 0, 0) rotate(0deg) scale(1)';
@@ -71,7 +71,7 @@ export function EnvelopeScene({
     cardOpacity = 1;
     cardZIndex = 14;
   } else if (phase === 'open') {
-    cardTransform = 'translate3d(0, -14px, 0) rotate(0deg) scale(1)';
+    cardTransform = 'translate3d(0, -16px, 0) rotate(0deg) scale(1)';
     cardOpacity = 1;
     cardZIndex = 35;
   }

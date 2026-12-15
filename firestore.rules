@@ -91,7 +91,8 @@ service cloud.firestore {
         data.englishBack.size() == 7 &&
         data.detailsModal is map &&
         data.detailsModal.size() >= 18 &&
-        data.detailsModal.size() <= 19 &&
+        data.detailsModal.size() <= 20 &&
+        (!('gardenAddress' in data.detailsModal) || isValidString(data.detailsModal.gardenAddress, 0, 300)) &&
         (!('navigationLinks' in data.detailsModal) || (
           data.detailsModal.navigationLinks is list &&
           data.detailsModal.navigationLinks.size() == 2 &&

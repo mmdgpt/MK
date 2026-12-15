@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, MapPin, Navigation, X } from 'lucide-react';
+import { MapPin, Navigation, X } from 'lucide-react';
 import { WeddingEventConfig } from '../data/weddingConfig';
 import {
   calculateCountdown,
@@ -124,7 +124,6 @@ export function CeremonyModal({
 
   const [countdown, setCountdown] = useState<CountdownParts>(() => calculateCountdown(targetDate));
   const [routingOpen, setRoutingOpen] = useState(true);
-  const [copiedAddress, setCopiedAddress] = useState(false);
 
   // Form states
   const [guestName, setGuestName] = useState('');
@@ -155,16 +154,6 @@ export function CeremonyModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
-
-  const handleCopyAddress = async () => {
-    try {
-      await navigator.clipboard.writeText(detailsModal.address);
-    } catch {
-      // Fallback gracefully if clipboard unavailable in sandbox
-    }
-    setCopiedAddress(true);
-    window.setTimeout(() => setCopiedAddress(false), 2000);
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -300,12 +289,41 @@ export function CeremonyModal({
 
             <GoogleVenueMap lat={lat} lng={lng} address={detailsModal.address} />
 
-            {/* Address & Routing Action */}
+            {/* Restaurant & Garden Addresses + Routing Action */}
             <div className="mt-3.5 flex flex-col items-center gap-2.5">
-              <p className="flex items-center justify-center gap-1.5 text-[13.5px] leading-relaxed text-[#5c5752]">
-                <MapPin className="h-4 w-4 shrink-0 text-[#a60a57]" />
-                <span>{detailsModal.address}</span>
-              </p>
+              {(detailsModal.address.trim() || detailsModal.gardenAddress.trim()) && (
+                <div
+                  data-testid="venue-addresses"
+                  className="w-full space-y-2 rounded-xl border border-[#ece7df] bg-[#faf9f6] px-3.5 py-2.5 text-right text-[13px] leading-relaxed text-[#4f4a45]"
+                >
+                  {detailsModal.address.trim() && (
+                    <p
+                      data-testid="restaurant-address"
+                      className="flex items-start gap-1.5"
+                    >
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#a60a57]" />
+                      <span>
+                        <strong className="font-bold text-[#2f2a26]">آدرس رستوران: </strong>
+                        {detailsModal.address}
+                      </span>
+                    </p>
+                  )}
+                  {detailsModal.gardenAddress.trim() && (
+                    <p
+                      data-testid="garden-address"
+                      className={`flex items-start gap-1.5 ${
+                        detailsModal.address.trim() ? 'border-t border-[#ece7df] pt-2' : ''
+                      }`}
+                    >
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#6e9c70]" />
+                      <span>
+                        <strong className="font-bold text-[#2f2a26]">آدرس باغ: </strong>
+                        {detailsModal.gardenAddress}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"
@@ -315,7 +333,7 @@ export function CeremonyModal({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#dcd7cf] bg-[#faf8f5] px-4 py-1.5 text-[13px] font-medium text-[#4a4541] transition-colors hover:bg-[#f1ede6]"
               >
                 <Navigation className="h-3.5 w-3.5" style={{ color: config.theme.modalAccent }} />
-                <span>مسیریابی</span>
+                <span>مسیریابی باغ</span>
               </button>
 
               {routingOpen && (
@@ -339,23 +357,6 @@ export function CeremonyModal({
                       <span>{btn.label}</span>
                     </a>
                   ))}
-                  <button
-                    type="button"
-                    onClick={handleCopyAddress}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white px-3 py-1.5 font-medium text-[#3d3935] shadow-xs hover:bg-[#f2efe9]"
-                  >
-                    {copiedAddress ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#6b9e6d]" />
-                        <span>کپی شد</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-[#7a746c]" />
-                        <span>کپی آدرس</span>
-                      </>
-                    )}
-                  </button>
                 </div>
               )}
             </div>

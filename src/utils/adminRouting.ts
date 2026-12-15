@@ -4,19 +4,22 @@ export interface LocationLike {
   hash?: string;
 }
 
+export const PUBLIC_CARD_URL = 'https://mkpostal.ir';
+export const ADMIN_PANEL_URL = 'https://mkpostal.ir/mk-admin';
+
 const ADMIN_SUBDOMAIN_PREFIXES = ['admin.', 'panel.', 'manage.', 'mk-admin.'];
 const ADMIN_PATH_PREFIXES = ['/mk-admin', '/admin-panel'];
 
 /**
  * Determines whether the current browser location should load the private Admin Panel.
  * Supports:
- * 1. Dedicated subdomains such as `admin.mk.postall.workers.dev`, `mk-admin.postall.workers.dev`,
- *    `admin.postall.workers.dev`, `panel.*`, `manage.*`, or `admin.localhost`.
- * 2. Hidden direct paths `/mk-admin` or `#/mk-admin` when serving from a single hostname
- *    (e.g., `mk.postall.workers.dev/mk-admin` or AI Studio preview URLs).
+ * 1. Dedicated subdomains such as `admin.mkpostal.ir`, `mk-admin.mkpostal.ir`,
+ *    `panel.mkpostal.ir`, `manage.mkpostal.ir`, or `admin.localhost`.
+ * 2. Hidden direct paths `/mk-admin` or `#/mk-admin` when serving from `mkpostal.ir`
+ *    (e.g., `https://mkpostal.ir/mk-admin` or `https://mkpostal.ir/#/mk-admin`).
  */
 export function isAdminAccessLocation(loc: LocationLike): boolean {
-  const host = (loc.hostname || '').trim().toLowerCase();
+  const host = (loc.hostname || '').trim().toLowerCase().replace(/^www\./, '');
   const path = (loc.pathname || '').trim().toLowerCase();
   const hash = (loc.hash || '').trim().toLowerCase();
 
@@ -49,10 +52,11 @@ export function getPublicInvitationUrl(loc: {
   hostname: string;
   port?: string;
 }): string {
-  const lowerHost = loc.hostname.toLowerCase();
+  const normalizedHost = loc.hostname.replace(/^www\./i, '');
+  const lowerHost = normalizedHost.toLowerCase();
   for (const prefix of ADMIN_SUBDOMAIN_PREFIXES) {
     if (lowerHost.startsWith(prefix)) {
-      const strippedHost = loc.hostname.slice(prefix.length);
+      const strippedHost = normalizedHost.slice(prefix.length);
       const portPart = loc.port ? `:${loc.port}` : '';
       return `${loc.protocol}//${strippedHost}${portPart}/`;
     }

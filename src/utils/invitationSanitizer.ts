@@ -275,6 +275,12 @@ export function sanitizeInvitationForFirestore(
       ),
       locationTitle: clampString(dm.locationTitle, def.detailsModal.locationTitle, 0, 80),
       address: clampString(dm.address, def.detailsModal.address, 0, 300),
+      gardenAddress: clampString(
+        dm.gardenAddress ?? def.detailsModal.gardenAddress,
+        def.detailsModal.gardenAddress,
+        0,
+        300
+      ),
       coordinates: [lat, lng],
       navigationLinks: sanitizeNavigationLinks(dm.navigationLinks),
       nameQuestion: clampString(dm.nameQuestion, def.detailsModal.nameQuestion, 1, 140),
@@ -395,6 +401,16 @@ export function mergeInvitationWithDefaults(
     detailsModal: {
       ...def.detailsModal,
       ...dm,
+      locationTitle:
+        typeof dm.locationTitle === 'string' &&
+        dm.locationTitle.trim() &&
+        dm.locationTitle.trim() !== 'موقعیت مکانی'
+          ? dm.locationTitle.trim()
+          : def.detailsModal.locationTitle,
+      gardenAddress:
+        typeof dm.gardenAddress === 'string'
+          ? dm.gardenAddress
+          : def.detailsModal.gardenAddress,
       coordinates: remoteCoords,
       navigationLinks: sanitizeNavigationLinks(dm.navigationLinks),
       eventDurationHours:
