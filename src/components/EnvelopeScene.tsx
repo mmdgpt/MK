@@ -58,7 +58,7 @@ export function EnvelopeScene({
   // Card wrapper transform across phases
   let cardTransform = `translate3d(0, 6px, 0) rotate(0deg) scale(${tuckedScale.toFixed(3)})`;
   let cardOpacity = 0;
-  let cardZIndex = 12;
+  let cardZIndex = 5;
 
   if (phase === 'opening-flap') {
     cardTransform = `translate3d(0, 0px, 0) rotate(-3deg) scale(${tuckedScale.toFixed(3)})`;
@@ -208,8 +208,9 @@ export function EnvelopeScene({
                 <img
                   src={waxSealCutout}
                   alt="مهر موم طلایی با طرح حلقه‌های ازدواج"
+                  data-testid="wax-seal-img"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-contain drop-shadow-[0_4px_7px_rgba(68,48,18,0.42)]"
+                  className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_4px_7px_rgba(68,48,18,0.42)]"
                 />
               </div>
             </div>
@@ -289,17 +290,6 @@ export function EnvelopeScene({
                 />
               </svg>
             </div>
-
-            {/* Interactive accessible button covering closed envelope */}
-            {isClosed && !envelopeFlipped && (
-              <button
-                type="button"
-                onClick={onOpenEnvelope}
-                aria-label="باز کردن پاکت کارت دعوت عروسی"
-                data-testid="open-envelope-btn"
-                className="absolute inset-0 z-30 cursor-pointer rounded-[2px] bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a88948]"
-              />
-            )}
           </div>
 
           {/* ================= ENVELOPE FRONT (STAMP / ADDRESS SIDE) ================= */}
@@ -429,18 +419,33 @@ export function EnvelopeScene({
               </div>
             </div>
 
-            {/* Clicking address side flips back & opens envelope */}
-            {isClosed && envelopeFlipped && (
-              <button
-                type="button"
-                onClick={onOpenEnvelope}
-                aria-label="بازگرداندن و باز کردن پاکت دعوت"
-                className="absolute inset-0 z-30 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a88948]"
-              />
-            )}
           </div>
         </div>
       </div>
+
+      {/* Flat top-level interactive hit-target covering the entire closed envelope & center wax seal */}
+      {isClosed && (
+        <button
+          type="button"
+          onClick={onOpenEnvelope}
+          aria-label={
+            envelopeFlipped
+              ? 'بازگرداندن و باز کردن پاکت دعوت'
+              : 'باز کردن پاکت کارت دعوت عروسی'
+          }
+          data-testid="open-envelope-btn"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: `${envelopeWidth}px`,
+            height: `${envelopeHeight}px`,
+            transform: 'translate(-50%, -50%)',
+            zIndex: 35,
+          }}
+          className="cursor-pointer rounded-[2px] bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a88948]"
+        />
+      )}
 
       {/* ===================== INVITATION CARD LAYER ===================== */}
       <div

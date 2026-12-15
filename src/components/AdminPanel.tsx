@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   Check,
+  Copy,
   ExternalLink,
   FlipHorizontal2,
   Loader2,
@@ -14,6 +22,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   DEFAULT_TEXT_LAYOUT,
   NavigationLinkSlot,
@@ -37,6 +46,7 @@ import {
   subscribeInvitationMedia,
 } from '../lib/mediaStore';
 import { PUBLIC_CARD_URL } from '../utils/adminRouting';
+import { formatAdminAuthError, FormattedAuthError } from '../utils/authErrorMessages';
 import { toPersianDigits } from '../utils/countdown';
 import {
   parseGoogleMapsCoordinates,
@@ -109,7 +119,8 @@ export function AdminPanel() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<FormattedAuthError | null>(null);
+  const [copiedAuthHost, setCopiedAuthHost] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   const [savedConfig, setSavedConfig] = useState<WeddingEventConfig>(() =>
@@ -143,13 +154,37 @@ export function AdminPanel() {
 
   const publicUrl = PUBLIC_CARD_URL;
 
+  const isTopLevelWindow = useMemo(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.self === window.top;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Capture any pending redirect sign-in result (used on mobile / popup-blocked browsers)
+  useEffect(() => {
+    let active = true;
+    void getRedirectResult(auth).catch((err) => {
+      if (!active) return;
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      setAuthError(formatAdminAuthError(err, host, firebaseConfig.projectId));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Auth listener & admin check
   useEffect(() => {
     let active = true;
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       if (!active) return;
       setUser(nextUser);
-      setAuthError(null);
+      if (nextUser) {
+        setAuthError(null);
+      }
       if (!nextUser) {
         setIsAuthorized(false);
         setAuthLoading(false);
@@ -218,18 +253,47 @@ export function AdminPanel() {
   const handleSignIn = async () => {
     setSigningIn(true);
     setAuthError(null);
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('پنجره ورود گوگل بسته شد. لطفاً دوباره تلاش کنید.');
-      } else {
-        setAuthError('ورود با حساب گوگل انجام نشد. لطفاً دسترسی پاپ‌آپ مرورگر را بررسی کنید.');
+      const formatted = formatAdminAuthError(err, host, firebaseConfig.projectId);
+      // Auto-fallback to redirect sign-in when popup is blocked in a top-level browser (e.g., mobile)
+      if (formatted.suggestRedirect && isTopLevelWindow) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(formatAdminAuthError(redirectErr, host, firebaseConfig.projectId));
+          return;
+        }
       }
+      setAuthError(formatted);
     } finally {
       setSigningIn(false);
     }
+  };
+
+  const handleSignInWithRedirect = async () => {
+    setSigningIn(true);
+    setAuthError(null);
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      setAuthError(formatAdminAuthError(err, host, firebaseConfig.projectId));
+      setSigningIn(false);
+    }
+  };
+
+  const handleCopyAuthHost = async (host: string) => {
+    try {
+      await navigator.clipboard.writeText(host);
+    } catch {
+      // Ignore clipboard errors in restricted contexts
+    }
+    setCopiedAuthHost(true);
+    window.setTimeout(() => setCopiedAuthHost(false), 2000);
   };
 
   const handleSignOut = async () => {
@@ -564,9 +628,47 @@ export function AdminPanel() {
           {authError && (
             <div
               role="alert"
-              className="mt-5 rounded-lg border border-[#efd0d0] bg-[#fdf4f4] px-3.5 py-2.5 text-[12.5px] text-[#a33838]"
+              data-testid="admin-auth-error"
+              className="mt-5 space-y-2.5 rounded-lg border border-[#efd0d0] bg-[#fdf4f4] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#a33838]"
             >
-              {authError}
+              <p>{authError.message}</p>
+              {authError.isUnauthorizedDomain && authError.hostname && (
+                <div className="space-y-2 border-t border-[#f2dada] pt-2.5">
+                  <div className="flex items-center justify-between gap-2 rounded-md bg-white/80 px-2.5 py-1.5">
+                    <span dir="ltr" className="font-mono text-[12px] font-semibold text-[#2f2a26]">
+                      {authError.hostname}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyAuthHost(authError.hostname!)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 text-[11.5px] font-semibold text-[#7d5e28] hover:bg-[#f6efe0]"
+                    >
+                      {copiedAuthHost ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>کپی شد</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>کپی دامنه</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {authError.consoleAuthSettingsUrl && (
+                    <a
+                      href={authError.consoleAuthSettingsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#87652c] underline underline-offset-2 hover:text-[#664b1d]"
+                    >
+                      <span>باز کردن تنظیمات Authorized domains در فایربیس</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -586,6 +688,18 @@ export function AdminPanel() {
               <span>ورود با حساب گوگل مدیر</span>
             )}
           </button>
+
+          {isTopLevelWindow && (
+            <button
+              type="button"
+              onClick={handleSignInWithRedirect}
+              disabled={signingIn}
+              data-testid="admin-google-redirect-btn"
+              className="mt-2.5 flex w-full cursor-pointer items-center justify-center rounded-xl border border-[#dfd8ce] bg-[#faf8f5] px-4 py-2.5 text-[13px] font-semibold text-[#5b534b] transition-colors hover:bg-[#f2eee7] disabled:cursor-wait disabled:opacity-65"
+            >
+              ورود بدون پاپ‌آپ (مناسب موبایل)
+            </button>
+          )}
 
           <div className="mt-6 border-t border-[#efeae2] pt-5 text-center">
             <a
